@@ -6,16 +6,16 @@
         <button
           type="button"
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          title="Back to Convo Stack"
+          title="Back to Journo"
           @click="$emit('cancel')"
         >
           <Icon name="lucide:arrow-left" class="h-4 w-4" />
         </button>
 
         <div class="min-w-0">
-          <p class="text-[8px] font-bold uppercase tracking-[0.18em] text-[#27628C]">Convo Stack</p>
+          <p class="text-[8px] font-bold uppercase tracking-[0.18em] text-[#27628C]">Journo</p>
           <div class="flex items-center gap-2">
-            <h1 class="truncate text-[13px] font-semibold text-slate-900">{{ publication ? 'Edit post' : 'New post' }}</h1>
+            <h1 class="truncate text-[13px] font-semibold text-slate-900">{{ publication ? 'Edit publication' : 'New publication' }}</h1>
             <span :class="['rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.08em]', displayStatus === 'Published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700']">
               {{ displayStatus }}
             </span>
@@ -35,7 +35,7 @@
           </button>
           <a
             v-if="publication?.slug"
-            :href="`https://www.medlabconvo.com/convostack/${publication.slug}`"
+            :href="`https://www.medlabconvo.com/journo/${publication.slug}`"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-outline hidden sm:inline-flex"
@@ -157,7 +157,7 @@
             <button type="button" class="flex w-full items-start justify-between gap-3 text-left" @click="form.sendAsNewsletter = !form.sendAsNewsletter">
               <span>
                 <span class="block text-[11px] font-semibold text-slate-800">Email subscribers</span>
-                <span class="mt-0.5 block text-[9.5px] leading-4 text-slate-400">Send this post to active Convo Stack subscribers on publish.</span>
+                <span class="mt-0.5 block text-[9.5px] leading-4 text-slate-400">Send this publication to active Journo subscribers on publish.</span>
               </span>
               <span :class="['mt-0.5 flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition', form.sendAsNewsletter ? 'bg-[#27628C]' : 'bg-slate-200']">
                 <span :class="['h-3 w-3 rounded-full bg-white shadow-sm transition-transform', form.sendAsNewsletter ? 'translate-x-3' : 'translate-x-0']" />

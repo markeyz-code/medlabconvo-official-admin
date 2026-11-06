@@ -398,16 +398,7 @@ const NAVIGATION: NavSection[] = [
   {
     label: 'Content',
     items: [
-      {
-        name: 'Journo',
-        icon: 'lucide:file-text',
-        permission: 'publications:read',
-        children: [
-          { name: 'All Journos', path: '/dashboard/publications', icon: 'lucide:file-text', permission: 'publications:read' },
-          { name: 'Categories', path: '/dashboard/publications/categories', icon: 'lucide:tags', permission: 'publications:read' },
-        ],
-      },
-      { name: 'Convo Stack', path: '/dashboard/convostack', icon: 'lucide:book-open', permission: 'convostack:read' },
+      { name: 'Journo', path: '/dashboard/journo', icon: 'lucide:newspaper', permission: 'convostack:read' },
       { name: 'LabCast', path: '/dashboard/labcast', icon: 'lucide:mic', permission: 'labcast:read' },
       { name: 'Blogs', path: '/dashboard/blogs', icon: 'lucide:newspaper', permission: 'blogs:read' },
       { name: 'Short Reads', path: '/dashboard/short-reads', icon: 'lucide:layers', permission: 'short_reads:read' },
@@ -501,7 +492,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/campaigns': 'Campaigns',
   '/dashboard/publications': 'Journo',
   '/dashboard/publications/categories': 'Journo categories',
-  '/dashboard/convostack': 'Convo Stack',
+  '/dashboard/journo': 'Journo',
   '/dashboard/labcast': 'LabCast',
   '/dashboard/blogs': 'Blogs',
   '/dashboard/short-reads': 'Short Reads',
@@ -525,11 +516,11 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/dashboard/campaigns': 'Compose, preview and send email campaigns to your audience.',
   '/dashboard/publications': 'Review, approve and publish Journo research submissions.',
   '/dashboard/publications/categories': 'Organise Journo content into reader-friendly categories.',
-  '/dashboard/convostack': 'Write, publish and grow the inbuilt Convo Stack publication.',
-  '/dashboard/convostack/audience': 'Manage the subscribers who receive every Convo Stack post.',
-  '/dashboard/convostack/comments': 'Approve, hide and moderate reader discussion.',
-  '/dashboard/convostack/settings': 'Set the name, voice and email details of your publication.',
-  '/dashboard/convostack/create': 'Write a new post and publish it to the Convo Stack.',
+  '/dashboard/journo': 'Write, publish and grow Journo, the MedLabConvo publication.',
+  '/dashboard/journo/audience': 'Manage the subscribers who receive every Journo publication.',
+  '/dashboard/journo/comments': 'Approve, hide and moderate reader discussion on Journo.',
+  '/dashboard/journo/settings': 'Set the name, voice and email details of Journo.',
+  '/dashboard/journo/create': 'Write a new publication and publish it to Journo.',
   '/dashboard/labcast': 'Manage LabCast seasons, episodes, guests and publishing state.',
   '/dashboard/blogs': 'Draft, review and publish editorial blog posts.',
   '/dashboard/short-reads': 'Manage short-form story carousels and cover images.',
@@ -551,7 +542,7 @@ const currentPageTitle = computed(() => {
   if (match) return match.name
   if (route.path.includes('/create')) return 'Create new'
   if (route.path.includes('/short-reads/')) return 'Edit short read'
-  if (route.path.includes('/convostack/')) return 'Edit Convo Stack'
+  if (route.path.includes('/journo/')) return 'Edit Journo publication'
   if (route.path.includes('/leadership/')) return 'Edit team member'
   return 'Admin console'
 })

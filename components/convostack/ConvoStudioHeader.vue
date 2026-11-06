@@ -2,19 +2,19 @@
 const props = withDefaults(defineProps<{ active?: string }>(), { active: 'posts' })
 
 const copy: Record<string, { title: string; description: string }> = {
-  posts: { title: 'Publish your own publication.', description: 'Write, publish, email subscribers and moderate the conversation — all inside MedLabConvo. No Substack account required.' },
+  posts: { title: 'Publish Journo.', description: 'Write, publish, email subscribers and moderate the conversation — all inside MedLabConvo.' },
   audience: { title: 'Know who is reading.', description: 'Your subscribers, in one place. Add readers, export the audience and keep the list healthy.' },
-  comments: { title: 'Keep the conversation healthy.', description: 'Approve, hide or remove reader comments across every Convo Stack post.' },
-  settings: { title: 'Make the publication yours.', description: 'Set the name, tagline and voice of your inbuilt newsletter — no external publishing account needed.' },
+  comments: { title: 'Keep the conversation healthy.', description: 'Approve, hide or remove reader comments across every Journo publication.' },
+  settings: { title: 'Make Journo yours.', description: 'Set the name, tagline and voice of the inbuilt Journo publication.' },
 }
 
 const activeCopy = computed(() => copy[props.active] || copy.posts)
 
 const tabs = [
-  { key: 'posts', label: 'Posts', href: '/dashboard/convostack' },
-  { key: 'audience', label: 'Audience', href: '/dashboard/convostack/audience' },
-  { key: 'comments', label: 'Comments', href: '/dashboard/convostack/comments' },
-  { key: 'settings', label: 'Settings', href: '/dashboard/convostack/settings' },
+  { key: 'posts', label: 'Posts', href: '/dashboard/journo' },
+  { key: 'audience', label: 'Audience', href: '/dashboard/journo/audience' },
+  { key: 'comments', label: 'Comments', href: '/dashboard/journo/comments' },
+  { key: 'settings', label: 'Settings', href: '/dashboard/journo/settings' },
 ]
 </script>
 
@@ -24,17 +24,17 @@ const tabs = [
       <div>
         <div class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#27628C]">
           <span class="h-1.5 w-1.5 rounded-full bg-[#DE6129]" />
-          Convo Stack Studio
+          Journo Studio
         </div>
         <h1 class="mt-2 text-[1.65rem] font-bold tracking-[-0.04em] text-slate-900">{{ activeCopy.title }}</h1>
         <p class="mt-1 max-w-2xl text-xs leading-5 text-slate-500">{{ activeCopy.description }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <a href="https://www.medlabconvo.com/convostack" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+        <a href="https://www.medlabconvo.com/journo" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
           <Icon name="lucide:external-link" class="h-4 w-4" />
-          View public site
+          View Journo
         </a>
-        <NuxtLink to="/dashboard/convostack/create" class="btn btn-primary">
+        <NuxtLink to="/dashboard/journo/create" class="btn btn-primary">
           <Icon name="lucide:plus" class="h-4 w-4" />
           Write a post
         </NuxtLink>

@@ -231,10 +231,9 @@ const STAT_DEFINITIONS: StatDefinition[] = [
   { title: 'Leadership', permission: 'teams:read', link: '/dashboard/teams', icon: 'lucide:users-round', color: '#27628C', soft: '#eef5f9', value: () => teamMembers.teamMembers.value?.length || 0, load: () => teamMembers.getTeamMembers() },
   { title: 'Subscribers', permission: 'subscriptions:read', link: '/dashboard/subscriptions', icon: 'lucide:mail', color: '#15803d', soft: '#ecfdf3', value: () => subscriptions.subscriptions.value?.length || 0, load: () => subscriptions.getSubscriptions() },
   { title: 'Enquiries', permission: 'enquiries:read', link: '/dashboard/enquiries', icon: 'lucide:message-square', color: '#b45309', soft: '#fffaeb', value: () => enquiries.enquiries.value?.length || 0, load: () => enquiries.getEnquiries() },
-  { title: 'Journo', permission: 'publications:read', link: '/dashboard/publications', icon: 'lucide:file-text', color: '#27628C', soft: '#eef5f9', value: () => publications.publications.value?.length || 0, load: () => publications.getPublications() },
   { title: 'Blogs', permission: 'blogs:read', link: '/dashboard/blogs', icon: 'lucide:newspaper', color: '#0369a1', soft: '#e0f2fe', value: () => blogs.blogs.value?.length || 0, load: () => blogs.getBlogs() },
   { title: 'LabCast', permission: 'labcast:read', link: '/dashboard/labcast', icon: 'lucide:mic', color: '#be185d', soft: '#fdf2f8', value: () => labcasts.labcasts.value?.length || 0, load: () => labcasts.getLabCasts() },
-  { title: 'Convo Stack', permission: 'convostack:read', link: '/dashboard/convostack', icon: 'lucide:book-open', color: '#0f766e', soft: '#f0fdfa', value: () => convoStacks.publications.value?.length || 0, load: () => convoStacks.getPublications() },
+  { title: 'Journo', permission: 'convostack:read', link: '/dashboard/journo', icon: 'lucide:book-open', color: '#0f766e', soft: '#f0fdfa', value: () => convoStacks.publications.value?.length || 0, load: () => convoStacks.getPublications() },
   { title: 'Products', permission: 'products:read', link: '/dashboard/products', icon: 'lucide:archive', color: '#c2410c', soft: '#fff7ed', value: () => products.products.value?.length || 0, load: () => products.getProducts() },
   { title: 'Programs', permission: 'programs:read', link: '/dashboard/programs', icon: 'lucide:graduation-cap', color: '#be123c', soft: '#fff1f2', value: () => programs.programs.value?.length || 0, load: () => programs.getPrograms() },
   { title: 'Forms', permission: 'forms:read', link: '/dashboard/forms', icon: 'lucide:clipboard-list', color: '#0e7490', soft: '#ecfeff', value: () => forms.forms.value?.length || 0, load: () => forms.getForms() },
@@ -262,10 +261,9 @@ const quickActions = computed(() => {
 
 const distribution = computed(() => {
   const items = [
-    { label: 'Journo', permission: 'publications:read', count: publications.publications.value?.length || 0, color: '#27628C' },
     { label: 'Blogs', permission: 'blogs:read', count: blogs.blogs.value?.length || 0, color: '#0369a1' },
     { label: 'LabCast', permission: 'labcast:read', count: labcasts.labcasts.value?.length || 0, color: '#be185d' },
-    { label: 'Convo Stack', permission: 'convostack:read', count: convoStacks.publications.value?.length || 0, color: '#0f766e' },
+    { label: 'Journo', permission: 'convostack:read', count: convoStacks.publications.value?.length || 0, color: '#0f766e' },
     { label: 'Programs', permission: 'programs:read', count: programs.programs.value?.length || 0, color: '#be123c' },
     { label: 'Products', permission: 'products:read', count: products.products.value?.length || 0, color: '#c2410c' },
   ].filter((item) => can(item.permission))

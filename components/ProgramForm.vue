@@ -95,6 +95,23 @@
               position="middle"
             />
           </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-0">
+            <AnimatedInput
+              v-model="form.registrationEndsAt"
+              id="programRegistrationEndsAt"
+              label="Applications close"
+              type="datetime-local"
+              position="middle"
+            />
+            <AnimatedInput
+              v-model="form.endDate"
+              id="programEndDate"
+              label="Programme ends"
+              type="datetime-local"
+              position="middle"
+            />
+          </div>
+          <p class="-mt-2 px-1 text-[10px] leading-5 text-slate-400">Applications close automatically at the date and time above. Leave blank for no deadline.</p>
           <AnimatedInput
             v-model="form.description"
             id="programDesc"
@@ -696,6 +713,9 @@ const form = reactive({
   category: '',
   description: '',
   duration: '',
+  startDate: '',
+  endDate: '',
+  registrationEndsAt: '',
   focusAreas: [''],
   outcomes: [''],
   keyResponsibilities: [''],
@@ -742,6 +762,9 @@ watchEffect(() => {
       category: props.program.category || '',
       description: props.program.description || '',
       duration: props.program.duration || '',
+      startDate: props.program.startDate ? String(props.program.startDate).slice(0, 16) : '',
+      endDate: props.program.endDate ? String(props.program.endDate).slice(0, 16) : '',
+      registrationEndsAt: props.program.registrationEndsAt ? String(props.program.registrationEndsAt).slice(0, 16) : '',
       focusAreas: props.program.focusAreas?.length ? [...props.program.focusAreas] : [''],
       outcomes: props.program.outcomes?.length ? [...props.program.outcomes] : [''],
       keyResponsibilities: props.program.keyResponsibilities?.length ? [...props.program.keyResponsibilities] : [''],

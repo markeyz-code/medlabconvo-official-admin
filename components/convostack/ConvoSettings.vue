@@ -7,12 +7,12 @@ const { getCmsByKey } = useGetCms()
 const { upsertCms, loading: saving } = useUpsertCms()
 
 const form = reactive({
-  publicationName: 'Convo Stack',
+  publicationName: 'Journo',
   tagline: 'The conversation around the lab, in real time.',
-  fromName: 'MedLabConvo Convo Stack',
+  fromName: 'MedLabConvo Journo',
   replyTo: 'admin@medlabconvo.com',
-  welcomeMessage: 'Welcome to the Convo Stack. You will receive new essays, research notes and ecosystem pulses directly in your inbox.',
-  footerNote: 'You are receiving this because you subscribed to the MedLabConvo Convo Stack.',
+  welcomeMessage: 'Welcome to Journo. You will receive new publications, research notes and ecosystem pulses directly in your inbox.',
+  footerNote: 'You are receiving this because you subscribed to MedLabConvo updates.',
 })
 
 const loading = ref(true)
@@ -32,7 +32,7 @@ onMounted(async () => {
 const save = async () => {
   await upsertCms({
     key: 'convostack_settings',
-    title: 'Convo Stack Settings',
+    title: 'Journo Settings',
     data: {
       sections: [{
         id: 'publication',
@@ -52,7 +52,7 @@ const save = async () => {
       <div class="border-b border-slate-100 pb-4">
         <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#27628C]">Publication settings</p>
         <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900">Your inbuilt publication.</h2>
-        <p class="mt-1 text-xs leading-5 text-slate-500">These settings describe the Convo Stack publication and the emails it sends to subscribers.</p>
+        <p class="mt-1 text-xs leading-5 text-slate-500">These settings describe the Journo publication and the emails it sends to subscribers.</p>
       </div>
 
       <div v-if="loading" class="py-10 text-center text-xs text-slate-400">Loading settings…</div>
@@ -83,7 +83,7 @@ const save = async () => {
 
     <aside class="space-y-4">
       <div class="rounded-2xl bg-[#033958] p-5 text-white">
-        <p class="text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">No Substack required</p>
+        <p class="text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">No external publishing account</p>
         <h3 class="mt-2 text-lg font-bold leading-tight tracking-[-0.03em] !text-white">Write here. Send here. Grow here.</h3>
         <p class="mt-2 text-[11px] leading-5 text-white/55">Posts, subscribers, email delivery, comments and analytics now live inside MedLabConvo.</p>
         <div class="mt-4 space-y-2 border-t border-white/10 pt-4 text-[10px] text-white/55">
@@ -94,7 +94,7 @@ const save = async () => {
       </div>
       <div class="rounded-2xl border border-slate-100 bg-white p-5">
         <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Migration note</p>
-        <p class="mt-2 text-[11px] leading-5 text-slate-500">Existing Substack posts can be pasted as rich HTML in the editor. Future posts should be written and published directly in the Convo Stack Studio.</p>
+        <p class="mt-2 text-[11px] leading-5 text-slate-500">Existing Substack posts can be pasted as rich HTML in the editor. Future posts should be written and published directly in the Journo Studio.</p>
       </div>
     </aside>
   </div>

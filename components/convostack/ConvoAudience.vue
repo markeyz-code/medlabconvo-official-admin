@@ -171,7 +171,7 @@ const formatDate = (value?: string) => value ? new Date(value).toLocaleDateStrin
         </table>
       </div>
 
-      <AdminEmptyState v-else icon="lucide:users" title="No subscribers yet" description="Readers who subscribe to the Convo Stack will appear here." />
+      <AdminEmptyState v-else icon="lucide:users" title="No subscribers yet" description="Readers who subscribe to Journo updates will appear here." />
     </div>
 
     <Modal v-model="showAdd" title="Add subscriber" eyebrow="Audience" size="sm">

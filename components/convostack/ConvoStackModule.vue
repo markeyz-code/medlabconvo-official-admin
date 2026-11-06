@@ -143,12 +143,12 @@
 
 
     <!-- Delete Confirmation -->
-    <Modal v-model="showDeleteModal" title="Delete publication" size="sm" eyebrow="Convo Stack">
+    <Modal v-model="showDeleteModal" title="Delete publication" size="sm" eyebrow="Journo">
       <div class="space-y-4 text-center">
         <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
           <Icon name="lucide:trash-2" class="h-5 w-5" />
         </div>
-        <p class="text-xs leading-5 text-slate-500">Permanently remove <strong class="text-slate-900">“{{ deletingPublication?.title }}”</strong> from the Convo Stack? This cannot be undone.</p>
+        <p class="text-xs leading-5 text-slate-500">Permanently remove <strong class="text-slate-900">“{{ deletingPublication?.title }}”</strong> from Journo? This cannot be undone.</p>
       </div>
       <template #footer>
         <button type="button" class="btn btn-outline" @click="showDeleteModal = false">Cancel</button>
@@ -273,9 +273,9 @@ const filteredPublications = computed(() => {
 
 const openEditor = (pub: any) => {
   if (pub && pub.slug) {
-    router.push(`/dashboard/convostack/${pub.slug}`)
+    router.push(`/dashboard/journo/${pub.slug}`)
   } else {
-    router.push('/dashboard/convostack/create')
+    router.push('/dashboard/journo/create')
   }
 }
 
@@ -297,7 +297,7 @@ const handleDelete = async () => {
 }
 
 const copyPublicLink = async (pub: any) => {
-  const url = `https://www.medlabconvo.com/convostack/${pub.slug}`
+  const url = `https://www.medlabconvo.com/journo/${pub.slug}`
   try {
     await navigator.clipboard.writeText(url)
     showToast({ title: 'System Clipboard', message: 'Hyperlink synced successfully', toastType: 'success' })

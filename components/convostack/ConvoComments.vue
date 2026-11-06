@@ -76,7 +76,7 @@ const handleDelete = async () => {
 const formatDate = (value?: string) => value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
 const postLink = (comment: any) => {
   const post = publicationMap.value.get(String(comment.publicationId))
-  return post ? `https://www.medlabconvo.com/convostack/${post.slug}` : '#'
+  return post ? `https://www.medlabconvo.com/journo/${post.slug}` : '#'
 }
 </script>
 
