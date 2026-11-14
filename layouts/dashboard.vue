@@ -517,6 +517,7 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/dashboard/publications': 'Review, approve and publish Journo research submissions.',
   '/dashboard/publications/categories': 'Organise Journo content into reader-friendly categories.',
   '/dashboard/journo': 'Write, publish and grow Journo, the MedLabConvo publication.',
+  '/dashboard/journo/analytics': 'Reads, engagement and audience growth across Journo.',
   '/dashboard/journo/audience': 'Manage the subscribers who receive every Journo publication.',
   '/dashboard/journo/comments': 'Approve, hide and moderate reader discussion on Journo.',
   '/dashboard/journo/settings': 'Set the name, voice and email details of Journo.',

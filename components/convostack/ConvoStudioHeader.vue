@@ -2,6 +2,7 @@
 const props = withDefaults(defineProps<{ active?: string }>(), { active: 'posts' })
 
 const copy: Record<string, { title: string; description: string }> = {
+  analytics: { title: 'Know what is landing.', description: 'Reads, likes, comments, subscriber growth and the publications your audience is opening.' },
   posts: { title: 'Publish Journo.', description: 'Write, publish, email subscribers and moderate the conversation — all inside MedLabConvo.' },
   audience: { title: 'Know who is reading.', description: 'Your subscribers, in one place. Add readers, export the audience and keep the list healthy.' },
   comments: { title: 'Keep the conversation healthy.', description: 'Approve, hide or remove reader comments across every Journo publication.' },
@@ -12,6 +13,7 @@ const activeCopy = computed(() => copy[props.active] || copy.posts)
 
 const tabs = [
   { key: 'posts', label: 'Posts', href: '/dashboard/journo' },
+  { key: 'analytics', label: 'Analytics', href: '/dashboard/journo/analytics' },
   { key: 'audience', label: 'Audience', href: '/dashboard/journo/audience' },
   { key: 'comments', label: 'Comments', href: '/dashboard/journo/comments' },
   { key: 'settings', label: 'Settings', href: '/dashboard/journo/settings' },

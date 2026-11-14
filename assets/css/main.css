@@ -1120,3 +1120,9 @@ img.mc-img-fallback {
 [class*='shadow-gray-'] {
   --tw-shadow-color: rgba(39, 98, 140, 0.16) !important;
 }
+
+/* Admin grid safety: keep analytical/dashboard content inside the viewport. */
+.admin-content .grid,
+.admin-content .grid > * {
+  min-width: 0;
+}
