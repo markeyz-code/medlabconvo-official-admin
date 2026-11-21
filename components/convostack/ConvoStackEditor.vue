@@ -415,13 +415,17 @@ const getEmbedUrl = (url: string) => {
 const handleSave = (status: 'draft' | 'published') => {
   if (!isValid.value) return
   const excerpt = (form.excerpt || form.subtitle || plainBody.value || form.title).trim().slice(0, 240)
-  emit('save', {
+  const payload: any = {
     ...form,
     excerpt,
     readTime: computedReadTime.value,
     status,
     sendAsNewsletter: status === 'published' && form.sendAsNewsletter,
-  })
+  }
+  if (typeof payload.substackId !== 'number' || isNaN(payload.substackId) || payload.substackId <= 0) {
+    delete payload.substackId
+  }
+  emit('save', payload)
 }
 </script>
 
