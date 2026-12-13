@@ -78,7 +78,7 @@ const exportCsv = () => {
     Array.isArray(s.subscribedTo) ? s.subscribedTo.join('; ') : '',
     s.attribution?.source || 'Direct',
     s.attribution?.campaign || '',
-    s.attribution?.page || '',
+    s.attribution?.landingPage || s.attribution?.page || '',
   ]))
   const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -166,7 +166,7 @@ const formatDate = (value?: string) => value ? new Date(value).toLocaleDateStrin
               <td class="px-4 py-3 text-[10px] text-slate-500">{{ (subscriber.subscribedTo || []).join(', ') || 'All updates' }}</td>
               <td class="px-4 py-3">
                 <span class="inline-flex rounded-md bg-slate-50 px-2 py-0.5 text-[9.5px] font-semibold text-slate-600">{{ subscriber.attribution?.source || 'Direct' }}</span>
-                <p v-if="subscriber.attribution?.page" class="mt-0.5 max-w-[8rem] truncate text-[8.5px] text-slate-400">{{ subscriber.attribution.page }}</p>
+                <p v-if="subscriber.attribution?.page" class="mt-0.5 max-w-[8rem] truncate text-[8.5px] text-slate-400">{{ subscriber.attribution.landingPage || subscriber.attribution.page }}</p>
               </td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-1">

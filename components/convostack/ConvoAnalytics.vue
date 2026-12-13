@@ -80,7 +80,7 @@ const pageBucket = (path: string) => {
 const subscriberPages = computed(() => {
   const groups = new Map<string, number>()
   for (const sub of activeSubscribers.value) {
-    const key = pageBucket(sub.attribution?.page || '')
+    const key = pageBucket(sub.attribution?.landingPage || sub.attribution?.page || '')
     groups.set(key, (groups.get(key) || 0) + 1)
   }
   return [...groups.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count)
