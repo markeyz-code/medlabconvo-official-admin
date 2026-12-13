@@ -1126,3 +1126,26 @@ img.mc-img-fallback {
 .admin-content .grid > * {
   min-width: 0;
 }
+
+/* Brand button system: primary and accent actions resolve to the MedLabConvo blue. */
+.btn-secondary {
+  background: var(--mc-brand) !important;
+  color: #fff !important;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--mc-brand-600) !important;
+}
+.admin-content button[class*='bg-[#DE6129]'],
+.admin-content button[class*='bg-[#de6129]'] {
+  background-color: var(--mc-brand) !important;
+}
+.admin-content button[class*='hover:bg-[#c95420]']:hover {
+  background-color: var(--mc-brand-600) !important;
+}
+.admin-content button[class*='bg-orange-500'],
+.admin-content button[class*='bg-amber-600'],
+.admin-content button[class*='bg-blue-600'],
+.admin-content button[class*='bg-emerald-600'] {
+  background-color: var(--mc-brand) !important;
+  color: #fff !important;
+}
