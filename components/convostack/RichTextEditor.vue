@@ -67,19 +67,19 @@
             <button type="button" @click="insertBlock('code')"><Icon name="lucide:code-2" class="h-3.5 w-3.5" />Code block</button>
             <button type="button" @click="insertBlock('callout')"><Icon name="lucide:message-square-quote" class="h-3.5 w-3.5" />Callout</button>
             <span class="my-1 h-px bg-slate-100" />
-            <p class="px-2 pb-1 pt-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Button</p>
+            <p class="px-2 pb-1 pt-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Template</p>
+            <button type="button" @click="applyTemplate('analysis')"><Icon name="lucide:file-text" class="h-3.5 w-3.5" />Analysis</button>
+            <button type="button" @click="applyTemplate('interview')"><Icon name="lucide:mic" class="h-3.5 w-3.5" />Interview</button>
+            <button type="button" @click="applyTemplate('fieldnotes')"><Icon name="lucide:notebook-pen" class="h-3.5 w-3.5" />Field notes</button>
+          </div>
+        </div>
+        <div class="relative">
+          <button type="button" class="editor-menu-trigger" @click="showButton = !showButton">Button <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
+          <div v-if="showButton" class="editor-menu-panel">
             <button type="button" @click="insertCta('subscribe')"><Icon name="lucide:bell-plus" class="h-3.5 w-3.5" />Subscribe button</button>
             <button type="button" @click="insertCta('share')"><Icon name="lucide:share-2" class="h-3.5 w-3.5" />Share button</button>
             <button type="button" @click="insertCta('comment')"><Icon name="lucide:message-circle" class="h-3.5 w-3.5" />Comment button</button>
             <button type="button" @click="insertCta('custom')"><Icon name="lucide:link" class="h-3.5 w-3.5" />Custom button</button>
-          </div>
-        </div>
-        <div class="relative">
-          <button type="button" class="editor-menu-trigger" @click="showTemplates = !showTemplates">Templates <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
-          <div v-if="showTemplates" class="editor-menu-panel">
-            <button type="button" @click="applyTemplate('analysis')"><Icon name="lucide:file-text" class="h-3.5 w-3.5" />Analysis</button>
-            <button type="button" @click="applyTemplate('interview')"><Icon name="lucide:mic" class="h-3.5 w-3.5" />Interview</button>
-            <button type="button" @click="applyTemplate('fieldnotes')"><Icon name="lucide:notebook-pen" class="h-3.5 w-3.5" />Field notes</button>
           </div>
         </div>
         <button type="button" @mousedown.prevent="editor.chain().focus().undo().run()" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" title="Undo">
@@ -144,8 +144,8 @@ const { singleUploadFile, loading: uploadingImage } = useSingleUploadFile()
 const previousUrl = ref('')
 const showStyle = ref(false)
 const showInsert = ref(false)
-const showTemplates = ref(false)
-const anyMenuOpen = computed(() => showStyle.value || showInsert.value || showTemplates.value)
+const showButton = ref(false)
+const anyMenuOpen = computed(() => showStyle.value || showInsert.value || showButton.value)
 
 const MediaBlock = Node.create({
   name: 'mediaBlock',
@@ -249,6 +249,7 @@ const styleOptions = [
   { label: 'Heading 1', value: 'h1' },
   { label: 'Heading 2', value: 'h2' },
   { label: 'Heading 3', value: 'h3' },
+  { label: 'Heading 4', value: 'h4' },
   { label: 'Quote', value: 'quote' },
   { label: 'Code block', value: 'code' },
 ]
@@ -259,6 +260,7 @@ const activeBlock = computed(() => {
   if (editor.value.isActive('heading', { level: 1 })) return 'h1'
   if (editor.value.isActive('heading', { level: 2 })) return 'h2'
   if (editor.value.isActive('heading', { level: 3 })) return 'h3'
+  if (editor.value.isActive('heading', { level: 4 })) return 'h4'
   if (editor.value.isActive('blockquote')) return 'quote'
   if (editor.value.isActive('codeBlock')) return 'code'
   return 'paragraph'
@@ -269,13 +271,13 @@ const setBlock = (value: string) => {
   if (value === 'paragraph') editor.value.chain().focus().setParagraph().run()
   else if (value === 'quote') editor.value.chain().focus().toggleBlockquote().run()
   else if (value === 'code') editor.value.chain().focus().toggleCodeBlock().run()
-  else editor.value.chain().focus().toggleHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 }).run()
+  else editor.value.chain().focus().toggleHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 | 4 }).run()
 }
 
 const closeMenus = () => {
   showStyle.value = false
   showInsert.value = false
-  showTemplates.value = false
+  showButton.value = false
 }
 
 const insertBlock = (kind: 'divider' | 'code' | 'callout') => {
@@ -474,9 +476,10 @@ const handleLinkConfirm = (url: string) => {
   pointer-events: none;
   height: 0;
 }
-.ProseMirror h1 { font-size: 2rem; font-weight: 700; line-height: 1.15; margin: 1.6em 0 0.6em; letter-spacing: -0.035em; }
-.ProseMirror h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin: 1.5em 0 0.5em; letter-spacing: -0.025em; }
-.ProseMirror h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; margin: 1.4em 0 0.45em; }
+.ProseMirror h1 { font-size: 2.25rem; font-weight: 700; line-height: 1.12; margin: 1.6em 0 0.6em; letter-spacing: -0.04em; }
+.ProseMirror h2 { font-size: 1.7rem; font-weight: 700; line-height: 1.18; margin: 1.5em 0 0.5em; letter-spacing: -0.03em; }
+.ProseMirror h3 { font-size: 1.35rem; font-weight: 700; line-height: 1.28; margin: 1.4em 0 0.45em; letter-spacing: -0.02em; }
+.ProseMirror h4 { font-size: 1.12rem; font-weight: 700; line-height: 1.35; margin: 1.3em 0 0.4em; }
 .ProseMirror p { margin: 0.8em 0; }
 .ProseMirror ul { list-style: disc; padding-left: 1.5em; margin: 0.8em 0; }
 .ProseMirror ol { list-style: decimal; padding-left: 1.5em; margin: 0.8em 0; }
