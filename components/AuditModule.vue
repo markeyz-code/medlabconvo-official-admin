@@ -149,7 +149,7 @@ const currentLimit = ref(50)
 
 // Load audit logs on mount
 onMounted(() => {
-  getAuditLogs(currentLimit.value)
+  getAuditLogs({ limit: currentLimit.value })
 })
 
 // Computed
@@ -179,13 +179,13 @@ const filteredAuditLogs = computed(() => {
 // Methods
 const refreshAuditLogs = () => {
   currentLimit.value = 50
-  getAuditLogs(currentLimit.value)
+  getAuditLogs({ limit: currentLimit.value })
 }
 
 const loadMore = async () => {
   loadingMore.value = true
   currentLimit.value += 50
-  await getAuditLogs(currentLimit.value)
+  await getAuditLogs({ limit: currentLimit.value })
   loadingMore.value = false
 }
 

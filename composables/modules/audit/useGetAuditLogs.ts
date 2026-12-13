@@ -13,7 +13,8 @@ export const useGetAuditLogs = () => {
     error.value = null
 
     try {
-      const response = await audit_api.$_get_audit_logs(params)
+      const query = typeof params === 'number' ? { limit: params } : params
+      const response = await audit_api.$_get_audit_logs(query)
       if ([200, 201].includes(response?.status)) {
         auditLogs.value = response.data
 
