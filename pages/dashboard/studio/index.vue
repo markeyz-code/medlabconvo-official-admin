@@ -17,7 +17,7 @@ const tabs: { key: 'all' | StudioType; label: string }[] = [
 ]
 
 const filtered = computed(() => active.value === 'all' ? items.value : items.value.filter(item => item.type === active.value))
-const typeLabel: Record<string, string> = { note: 'Note', chat: 'Chat thread', live: 'Live video', recording: 'Recording' }
+const typeLabel: Record<string, string> = { note: 'Note', chat: 'Chat thread', live: 'Live video', recording: 'Recording', podcast: 'Podcast', video: 'Video' }
 const statusClass = (status?: string) => status === 'published' || status === 'live' ? 'bg-emerald-50 text-emerald-700' : status === 'scheduled' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'
 
 const load = async () => {
