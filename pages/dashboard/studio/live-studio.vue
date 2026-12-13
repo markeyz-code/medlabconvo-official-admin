@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { io, type Socket } from 'socket.io-client'
 import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
@@ -13,8 +13,17 @@ const apiBase = (import.meta.env.VITE_BASE_URL as string) || ''
 const router = useRouter()
 const publicBase = 'https://www.medlabconvo.com'
 
-const title = ref('The MedLabConvo studio')
+const title = ref('Live with MedLabConvo')
 const hostName = ref('MedLabConvo')
+const setupVideo = ref<HTMLVideoElement | null>(null)
+const devices = ref<MediaDeviceInfo[]>([])
+const camId = ref('')
+const micId = ref('')
+const audience = ref('everyone')
+const sendEmailWhenLive = ref(false)
+const scheduleLater = ref(false)
+const scheduledAt = ref('')
+const preparing = ref(false)
 const room = ref<any>(null)
 const socket = ref<Socket | null>(null)
 const localStream = ref<MediaStream | null>(null)
@@ -48,6 +57,62 @@ const attachLocal = () => nextTick(() => {
   if (localVideo.value && localStream.value) localVideo.value.srcObject = localStream.value
 })
 
+const attachSetup = () => nextTick(() => { if (setupVideo.value && localStream.value) setupVideo.value.srcObject = localStream.value })
+
+const preparePreview = async () => {
+  preparing.value = true
+  try {
+    localStream.value = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+    attachSetup()
+    devices.value = await navigator.mediaDevices.enumerateDevices()
+    camId.value = localStream.value.getVideoTracks()[0]?.getSettings().deviceId || ''
+    micId.value = localStream.value.getAudioTracks()[0]?.getSettings().deviceId || ''
+  } catch {
+    settingsError.value = 'Camera or microphone access was not granted. You can still enter with your current permission settings.'
+  } finally { preparing.value = false }
+}
+
+const switchCamera = async () => {
+  if (!localStream.value) return
+  try {
+    const next = await navigator.mediaDevices.getUserMedia({ video: camId.value ? { deviceId: { exact: camId.value } } : true, audio: false })
+    const track = next.getVideoTracks()[0]
+    const old = localStream.value.getVideoTracks()[0]
+    if (old) { localStream.value.removeTrack(old); old.stop() }
+    localStream.value.addTrack(track)
+    attachSetup(); attachLocal()
+  } catch { showToast({ title: 'Camera unavailable', message: 'That camera could not be started.', toastType: 'error' }) }
+  pcs.forEach(pc => {
+    const sender = pc.getSenders().find(s => s.track?.kind === 'video')
+    sender?.replaceTrack(track)
+  })
+  attachSetup(); attachLocal()
+}
+
+const switchMic = async () => {
+  if (!localStream.value) return
+  try {
+    const next = await navigator.mediaDevices.getUserMedia({ audio: micId.value ? { deviceId: { exact: micId.value } } : true, video: false })
+    const track = next.getAudioTracks()[0]
+    const old = localStream.value.getAudioTracks()[0]
+    if (old) { localStream.value.removeTrack(old); old.stop() }
+    localStream.value.addTrack(track)
+    attachSetup()
+  } catch { showToast({ title: 'Microphone unavailable', message: 'That microphone could not be started.', toastType: 'error' }) }
+  pcs.forEach(pc => {
+    const sender = pc.getSenders().find(s => s.track?.kind === 'audio')
+    sender?.replaceTrack(track)
+  })
+  attachSetup()
+}
+
+onMounted(() => {
+  preparePreview()
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim()
+  if (name) { hostName.value = name; title.value = `Live with ${name}` }
+})
+
 const getMedia = async () => {
   localStream.value = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
   attachLocal()
@@ -57,10 +122,23 @@ const createRoom = async () => {
   if (!title.value.trim()) return
   connecting.value = true
   try {
+    if (!localStream.value) await getMedia()
+    if (scheduleLater.value) {
+      if (!scheduledAt.value) throw new Error('Choose a date and time to schedule this session.')
+      await studio_api.$_create_item({ type: 'live', title: title.value.trim(), body: 'A scheduled MedLabConvo live session.', status: 'scheduled', scheduledAt: scheduledAt.value, participants: [hostName.value] })
+      showToast({ title: 'Session scheduled', message: 'It is now in Studio → Live video.', toastType: 'success' })
+      router.push('/dashboard/studio')
+      return
+    }
     const res = await liveStudio_api.$_create_room({ title: title.value.trim(), hostName: hostName.value.trim() || 'Host' })
     room.value = res.data
-    await getMedia()
+    attachLocal()
     connectSocket()
+    if (sendEmailWhenLive.value) {
+      liveStudio_api.$_notify_subscribers(res.data.roomId).then(() => {
+        showToast({ title: 'Subscribers notified', message: 'The live link is being emailed to active subscribers.', toastType: 'success' })
+      }).catch(() => {})
+    }
   } catch (error: any) {
     showToast({ title: 'Could not open studio', message: error?.response?.data?.message || 'Check camera and microphone access.', toastType: 'error' })
   } finally { connecting.value = false }
@@ -296,20 +374,41 @@ onBeforeUnmount(() => leaveStudio())
 <template>
   <div class="fixed inset-0 z-[100] overflow-y-auto bg-[#0b0d10] text-white">
     <template v-if="!room">
-      <div class="mx-auto flex min-h-[calc(100vh-72px)] max-w-2xl flex-col justify-center px-6 py-12">
-        <NuxtLink to="/dashboard/studio" class="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">← Studio</NuxtLink>
-        <p class="mt-8 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f1a37f]">Live studio</p>
-        <h1 class="mt-2 text-[2.2rem] font-bold tracking-[-0.04em]">Go live with your lab.</h1>
-        <p class="mt-2 max-w-md text-sm leading-6 text-white/50">Set up a room, invite guests and record the conversation — all from your browser.</p>
-        <div class="mt-8 space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-          <div><label class="mb-1.5 block text-[10px] font-semibold text-white/50">Room title</label><input v-model="title" class="h-11 w-full rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-white outline-none focus:border-[#f1a37f]/60" /></div>
-          <div><label class="mb-1.5 block text-[10px] font-semibold text-white/50">Your name</label><input v-model="hostName" class="h-11 w-full rounded-lg border border-white/10 bg-white/[0.06] px-3 text-sm text-white outline-none focus:border-[#f1a37f]/60" /></div>
-          <button class="flex h-11 w-full items-center justify-center rounded-lg bg-[#DE6129] text-sm font-bold text-white transition hover:bg-[#c95420] disabled:opacity-50" :disabled="connecting" @click="createRoom">{{ connecting ? 'Opening studio…' : 'Enter studio' }}</button>
-          <p class="text-center text-[9.5px] text-white/30">Allow camera and microphone access when prompted.</p>
+      <div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#08090b] px-3 py-6">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(39,98,140,0.25),transparent_55%)]" />
+        <button class="absolute left-4 top-4 z-20 text-white/40 hover:text-white" title="Back to Studio" @click="router.push('/dashboard/studio')"><Icon name="lucide:x" class="h-5 w-5" /></button>
+        <div class="relative z-10 w-full max-w-[820px] rounded-2xl border border-white/10 bg-[#1b1c20] p-4 shadow-2xl">
+          <div class="flex items-center justify-between"><p class="text-[11px] font-semibold text-white/80">Setup your livestream room</p><span class="rounded bg-white/5 px-2 py-1 text-[8px] font-semibold text-white/35">● Preview mode</span></div>
+          <div class="mt-4 grid gap-4 md:grid-cols-[1.15fr_.85fr]">
+            <div>
+              <div class="relative aspect-video overflow-hidden rounded-lg bg-black">
+                <video ref="setupVideo" autoplay muted playsinline class="h-full w-full object-cover" />
+                <div v-if="!localStream" class="absolute inset-0 flex items-center justify-center"><div class="text-center"><Icon name="lucide:video-off" class="mx-auto h-6 w-6 text-white/25" /><p class="mt-2 text-[10px] text-white/35">{{ preparing ? 'Preparing camera…' : 'Camera preview unavailable' }}</p></div></div>
+                <span class="absolute bottom-2 left-2 flex items-center gap-1 rounded bg-black/60 px-2 py-1 text-[8px] text-white/65"><Icon name="lucide:mic" class="h-3 w-3" /> Preview</span>
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <label class="flex h-9 items-center gap-2 rounded border border-white/10 bg-white/[0.04] px-2 text-[9px] text-white/50"><Icon name="lucide:video" class="h-3.5 w-3.5 shrink-0" /><select v-model="camId" class="min-w-0 flex-1 bg-transparent text-[9px] text-white/65 outline-none" @change="switchCamera"><option value="" class="bg-[#1b1c20]">Default camera</option><option v-for="d in devices.filter(d => d.kind === 'videoinput')" :key="d.deviceId" :value="d.deviceId" class="bg-[#1b1c20]">{{ d.label || 'Camera' }}</option></select></label>
+                <label class="flex h-9 items-center gap-2 rounded border border-white/10 bg-white/[0.04] px-2 text-[9px] text-white/50"><Icon name="lucide:mic" class="h-3.5 w-3.5 shrink-0" /><select v-model="micId" class="min-w-0 flex-1 bg-transparent text-[9px] text-white/65 outline-none" @change="switchMic"><option value="" class="bg-[#1b1c20]">Default microphone</option><option v-for="d in devices.filter(d => d.kind === 'audioinput')" :key="d.deviceId" :value="d.deviceId" class="bg-[#1b1c20]">{{ d.label || 'Microphone' }}</option></select></label>
+              </div>
+            </div>
+            <div class="flex flex-col">
+              <label class="text-[9px] font-semibold text-white/45">Title <span class="float-right text-white/20">Required</span></label>
+              <input v-model="title" class="mt-1 h-9 w-full rounded border border-white/10 bg-transparent px-2.5 text-[11px] text-white outline-none focus:border-[#DE6129]/70" />
+              <label class="mt-3 text-[9px] font-semibold text-white/45">Audience</label>
+              <select v-model="audience" class="mt-1 h-9 w-full rounded border border-white/10 bg-transparent px-2.5 text-[11px] text-white/70 outline-none"><option value="everyone" class="bg-[#1b1c20]">Everyone</option><option value="subscribers" class="bg-[#1b1c20]">Subscribers only</option></select>
+              <button type="button" class="mt-3 flex items-center justify-between rounded border border-white/10 px-2.5 py-2 text-left" @click="sendEmailWhenLive = !sendEmailWhenLive"><span class="text-[9.5px] text-white/55">Send email when live video starts</span><span class="flex h-4 w-7 items-center rounded-full p-0.5" :class="sendEmailWhenLive ? 'bg-[#DE6129]' : 'bg-white/15'"><span class="h-3 w-3 rounded-full bg-white transition-transform" :class="sendEmailWhenLive ? 'translate-x-3' : ''" /></span></button>
+              <button type="button" class="mt-2 flex items-center justify-between rounded border border-white/10 px-2.5 py-2 text-left" @click="scheduleLater = !scheduleLater"><span class="text-[9.5px] text-white/55">Schedule for later</span><span class="flex h-4 w-7 items-center rounded-full p-0.5" :class="scheduleLater ? 'bg-[#DE6129]' : 'bg-white/15'"><span class="h-3 w-3 rounded-full bg-white transition-transform" :class="scheduleLater ? 'translate-x-3' : ''" /></span></button>
+              <input v-if="scheduleLater" v-model="scheduledAt" type="datetime-local" class="mt-2 h-9 w-full rounded border border-white/10 bg-transparent px-2 text-[10px] text-white/70 outline-none" />
+              <div class="mt-auto pt-4">
+                <button class="flex h-9 w-full items-center justify-center rounded bg-[#DE6129] text-[11px] font-bold text-white transition hover:bg-[#c95420] disabled:opacity-40" :disabled="connecting || !title.trim()" @click="createRoom">{{ connecting ? 'Opening…' : scheduleLater ? 'Schedule session' : 'Continue' }}</button>
+                <p class="mt-2 text-center text-[8.5px] text-white/25">Guests join from the invite link after setup</p>
+                <p v-if="settingsError" class="mt-2 text-center text-[8.5px] text-amber-300/70">{{ settingsError }}</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </template>
-
     <template v-else>
       <div class="flex min-h-[calc(100vh-72px)] flex-col">
         <div class="flex items-center justify-between border-b border-white/10 px-4 py-3">
