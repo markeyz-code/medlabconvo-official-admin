@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { studio_api, type StudioItem } from '@/api_factory/modules/studio'
 import { useCustomToast } from '@/composables/core/useCustomToast'
+import SelectInput from '@/components/ui/SelectInput.vue'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth', permission: 'studio:read' })
 const { showToast } = useCustomToast()
@@ -19,6 +20,10 @@ const form = ref({
   whoCanReply: 'all_subscribers',
   allowMedia: true,
 })
+
+const joinOptions = [{ label: 'All subscribers', value: 'all_subscribers' }, { label: 'Invited only', value: 'invited' }]
+const startOptions = [{ label: 'All subscribers', value: 'all_subscribers' }, { label: 'Contributors', value: 'contributors' }, { label: 'Only me', value: 'host' }]
+const replyOptions = [{ label: 'All subscribers', value: 'all_subscribers' }, { label: 'Contributors', value: 'contributors' }, { label: 'Only me', value: 'host' }]
 
 const chats = computed(() => items.value.filter(item => item.type === 'chat'))
 const load = async () => {
@@ -120,9 +125,9 @@ onMounted(() => { load(); if (route.query.create) showCreate.value = true })
         <input v-model="form.title" class="input" placeholder="Add a name" />
         <p class="mt-4 text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">Permissions</p>
         <div class="mt-2 space-y-2">
-          <label class="flex items-center justify-between gap-2 text-[10px] text-slate-600">Who can join<select v-model="form.whoCanJoin" class="input !h-8 !w-40"><option value="all_subscribers">All subscribers</option><option value="invited">Invited only</option></select></label>
-          <label class="flex items-center justify-between gap-2 text-[10px] text-slate-600">Who can start threads<select v-model="form.whoCanStart" class="input !h-8 !w-40"><option value="all_subscribers">All subscribers</option><option value="contributors">Contributors</option><option value="host">Only me</option></select></label>
-          <label class="flex items-center justify-between gap-2 text-[10px] text-slate-600">Who can reply<select v-model="form.whoCanReply" class="input !h-8 !w-40"><option value="all_subscribers">All subscribers</option><option value="contributors">Contributors</option><option value="host">Only me</option></select></label>
+          <div class="flex items-center justify-between gap-2 text-[10px] text-slate-600"><span>Who can join</span><div class="w-40"><SelectInput v-model="form.whoCanJoin" :options="joinOptions" /></div></div>
+          <div class="flex items-center justify-between gap-2 text-[10px] text-slate-600"><span>Who can start threads</span><div class="w-40"><SelectInput v-model="form.whoCanStart" :options="startOptions" /></div></div>
+          <div class="flex items-center justify-between gap-2 text-[10px] text-slate-600"><span>Who can reply</span><div class="w-40"><SelectInput v-model="form.whoCanReply" :options="replyOptions" /></div></div>
         </div>
         <button type="button" class="mt-3 flex w-full items-center justify-between text-[10px] text-slate-600" @click="form.allowMedia = !form.allowMedia"><span>Allow photos and videos</span><span class="flex h-4 w-7 items-center rounded-full p-0.5" :class="form.allowMedia ? 'bg-[#27628C]' : 'bg-slate-200'"><span class="h-3 w-3 rounded-full bg-white transition-transform" :class="form.allowMedia ? 'translate-x-3' : ''" /></span></button>
         <button class="btn btn-primary mt-4 w-full" :disabled="saving || !form.title.trim()" @click="createChat">{{ saving ? 'Creating…' : 'Create' }}</button>
@@ -135,8 +140,8 @@ onMounted(() => { load(); if (route.query.create) showCreate.value = true })
         <label class="field-label mt-4">Group name</label>
         <input v-model="form.title" class="input" />
         <div class="mt-3 grid grid-cols-2 gap-2">
-          <div><label class="field-label">Who can join</label><select v-model="form.whoCanJoin" class="input"><option value="all_subscribers">All subscribers</option><option value="invited">Invited only</option></select></div>
-          <div><label class="field-label">Who can reply</label><select v-model="form.whoCanReply" class="input"><option value="all_subscribers">All subscribers</option><option value="contributors">Contributors</option><option value="host">Only me</option></select></div>
+          <div><label class="field-label">Who can join</label><SelectInput v-model="form.whoCanJoin" :options="joinOptions" /></div>
+          <div><label class="field-label">Who can reply</label><SelectInput v-model="form.whoCanReply" :options="replyOptions" /></div>
         </div>
         <button class="btn btn-primary mt-4 w-full" :disabled="saving" @click="saveSettings">{{ saving ? 'Saving…' : 'Save changes' }}</button>
       </div>

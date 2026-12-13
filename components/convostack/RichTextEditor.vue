@@ -1,14 +1,12 @@
 <template>
   <div class="rich-text-editor">
     <div v-if="editor" class="flex flex-wrap items-center gap-1 border-b border-slate-100 bg-white px-0 py-1.5 sm:flex-nowrap">
-      <select :value="activeBlock" class="editor-style-select" aria-label="Text style" @change="setBlock(($event.target as HTMLSelectElement).value)">
-        <option value="paragraph">Text</option>
-        <option value="h1">Heading 1</option>
-        <option value="h2">Heading 2</option>
-        <option value="h3">Heading 3</option>
-        <option value="quote">Quote</option>
-        <option value="code">Code block</option>
-      </select>
+      <div class="relative">
+        <button type="button" class="editor-style-trigger" @click="showStyle = !showStyle">{{ activeStyleLabel }} <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
+        <div v-if="showStyle" class="editor-menu-panel !w-[150px]">
+          <button v-for="option in styleOptions" :key="option.value" type="button" @click="setBlock(option.value); showStyle = false">{{ option.label }}</button>
+        </div>
+      </div>
 
       <span class="mx-0.5 h-4 w-px shrink-0 bg-slate-200" />
 
@@ -133,6 +131,7 @@ const showLinkPrompt = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
 const { singleUploadFile, loading: uploadingImage } = useSingleUploadFile()
 const previousUrl = ref('')
+const showStyle = ref(false)
 const showInsert = ref(false)
 const showTemplates = ref(false)
 
@@ -200,6 +199,16 @@ const btnClass = (active: boolean) => [
   active ? 'bg-[#27628C]/10 text-[#27628C]' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
 ]
 
+const styleOptions = [
+  { label: 'Text', value: 'paragraph' },
+  { label: 'Heading 1', value: 'h1' },
+  { label: 'Heading 2', value: 'h2' },
+  { label: 'Heading 3', value: 'h3' },
+  { label: 'Quote', value: 'quote' },
+  { label: 'Code block', value: 'code' },
+]
+const activeStyleLabel = computed(() => styleOptions.find(option => option.value === activeBlock.value)?.label || 'Text')
+
 const activeBlock = computed(() => {
   if (!editor.value) return 'paragraph'
   if (editor.value.isActive('heading', { level: 1 })) return 'h1'
@@ -219,6 +228,7 @@ const setBlock = (value: string) => {
 }
 
 const closeMenus = () => {
+  showStyle.value = false
   showInsert.value = false
   showTemplates.value = false
 }
@@ -298,9 +308,13 @@ const handleLinkConfirm = (url: string) => {
 
 <style>
 .rich-text-editor { background: transparent; }
-.editor-style-select {
+.editor-style-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   height: 32px;
-  min-width: 92px;
+  min-width: 78px;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   background: #fff;
@@ -310,7 +324,7 @@ const handleLinkConfirm = (url: string) => {
   color: #475569;
   outline: none;
 }
-.editor-style-select:focus { border-color: #27628C; }
+.editor-style-trigger:hover { border-color: #94a3b8; }
 .editor-menu-trigger {
   display: inline-flex;
   align-items: center;

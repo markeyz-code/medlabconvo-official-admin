@@ -6,6 +6,7 @@ import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 import { upload_api } from '@/api_factory/core/upload'
 import RichTextEditor from '@/components/convostack/RichTextEditor.vue'
+import SelectInput from '@/components/ui/SelectInput.vue'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth', permission: 'studio:create' })
 const route = useRoute()
@@ -186,7 +187,7 @@ onBeforeUnmount(() => {
           <div class="mt-3"><label class="field-label">Cover image</label><button class="input flex items-center justify-between text-left text-slate-500" @click="coverInput?.click()"><span>{{ coverImage ? 'Replace cover' : 'Upload cover' }}</span><Icon name="lucide:image-plus" class="h-4 w-4" /></button><input ref="coverInput" type="file" accept="image/*" class="hidden" @change="uploadCover" /></div>
           <div v-if="coverImage" class="mt-2 overflow-hidden rounded-lg border border-slate-200"><img :src="coverImage" alt="" class="h-32 w-full object-cover" /></div>
           <div class="mt-3"><label class="field-label">Tags</label><input v-model="tags" class="input" placeholder="Comma-separated" /></div>
-          <div class="mt-3"><label class="field-label">Status</label><select v-model="status" class="input"><option value="draft">Draft</option><option value="published">Published</option></select></div>
+          <div class="mt-3"><label class="field-label">Status</label><SelectInput v-model="status" :options="[{ label: 'Draft', value: 'draft' }, { label: 'Published', value: 'published' }]" /></div>
           <button class="btn btn-outline mt-4 w-full" :disabled="saving || !title.trim()" @click="save('draft')">Save draft</button>
         </section>
         <p class="px-1 text-[9px] leading-4 text-slate-400">Uploads and recordings are stored in Cloudinary. Keep media under 100MB.</p>

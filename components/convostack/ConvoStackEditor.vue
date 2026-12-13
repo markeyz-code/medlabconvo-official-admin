@@ -195,11 +195,7 @@
             </div>
             <div v-if="form.commentsEnabled" class="mt-3">
               <label class="field-label">Comment order</label>
-              <select v-model="form.commentOrder" class="input">
-                <option value="top">Top comments first</option>
-                <option value="newest">Newest comments first</option>
-                <option value="oldest">Oldest comments first</option>
-              </select>
+              <SelectInput v-model="form.commentOrder" :options="commentOrderOptions" />
             </div>
           </section>
 
@@ -279,6 +275,7 @@ import { reactive, ref, computed, watch, watchEffect, onMounted, nextTick } from
 import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 import RichTextEditor from './RichTextEditor.vue'
+import SelectInput from '@/components/ui/SelectInput.vue'
 import { convostack_api } from '@/api_factory/modules/convostack'
 
 interface Props {
@@ -334,6 +331,12 @@ onMounted(() => {
 })
 
 watch(() => form.title, () => nextTick(resizeTitle))
+
+const commentOrderOptions = [
+  { label: 'Top comments first', value: 'top' },
+  { label: 'Newest comments first', value: 'newest' },
+  { label: 'Oldest comments first', value: 'oldest' },
+]
 
 const tagsInput = ref('')
 const authorsInput = ref('')

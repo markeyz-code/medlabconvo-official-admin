@@ -2,6 +2,7 @@
 import { reactive, ref, computed, onMounted } from 'vue'
 import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
+import SelectInput from '@/components/ui/SelectInput.vue'
 import { studio_api, type StudioItem, type StudioType } from '@/api_factory/modules/studio'
 
 const props = defineProps<{ item?: StudioItem | null; type: StudioType }>()
@@ -29,6 +30,14 @@ const saving = ref(false)
 const participantsInput = ref('')
 const tagsInput = ref('')
 const coverInput = ref<HTMLInputElement | null>(null)
+
+const statusOptions = computed(() => props.type === 'live' ? [
+  { label: 'Draft', value: 'draft' },
+  { label: 'Scheduled', value: 'scheduled' },
+  { label: 'Live', value: 'live' },
+  { label: 'Ended', value: 'ended' },
+  { label: 'Published', value: 'published' },
+] : [{ label: 'Draft', value: 'draft' }, { label: 'Published', value: 'published' }])
 
 const labels: Record<StudioType, string> = {
   note: 'Note',
@@ -81,7 +90,7 @@ const save = async () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-5">
+  <div class="w-full space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <NuxtLink to="/dashboard/studio" class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#27628C]">Studio</NuxtLink>
@@ -138,13 +147,7 @@ const save = async () => {
       <aside class="space-y-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4">
           <label class="field-label">Status</label>
-          <select v-model="form.status" class="input">
-            <option value="draft">Draft</option>
-            <option v-if="type === 'live'" value="scheduled">Scheduled</option>
-            <option v-if="type === 'live'" value="live">Live</option>
-            <option v-if="type === 'live'" value="ended">Ended</option>
-            <option value="published">Published</option>
-          </select>
+          <SelectInput v-model="form.status" :options="statusOptions" />
           <div class="mt-3">
             <label class="field-label">Participants</label>
             <input v-model="participantsInput" class="input" placeholder="Comma-separated names" />

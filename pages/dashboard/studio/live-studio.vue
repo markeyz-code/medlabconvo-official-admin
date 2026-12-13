@@ -5,6 +5,7 @@ import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 import { liveStudio_api } from '@/api_factory/modules/liveStudio'
 import { studio_api } from '@/api_factory/modules/studio'
+import DarkSelect from '@/components/ui/DarkSelect.vue'
 import { useUser } from '@/composables/modules/auth/user'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth', permission: 'studio:create' })
@@ -19,6 +20,9 @@ const title = ref('Live with MedLabConvo')
 const hostName = ref('MedLabConvo')
 const setupVideo = ref<HTMLVideoElement | null>(null)
 const devices = ref<MediaDeviceInfo[]>([])
+const cameraOptions = computed(() => [{ label: 'Default camera', value: '' }, ...devices.value.filter(d => d.kind === 'videoinput').map(d => ({ label: d.label || 'Camera', value: d.deviceId }))])
+const microphoneOptions = computed(() => [{ label: 'Default microphone', value: '' }, ...devices.value.filter(d => d.kind === 'audioinput').map(d => ({ label: d.label || 'Microphone', value: d.deviceId }))])
+const audienceOptions = [{ label: 'Everyone', value: 'everyone' }, { label: 'Subscribers only (coming soon)', value: 'subscribers', disabled: true }]
 const camId = ref('')
 const micId = ref('')
 const audience = ref('everyone')
@@ -388,15 +392,15 @@ onBeforeUnmount(() => leaveStudio())
                 <span class="absolute bottom-2 left-2 flex items-center gap-1 rounded bg-black/60 px-2 py-1 text-[8px] text-white/65"><Icon name="lucide:mic" class="h-3 w-3" /> Preview</span>
               </div>
               <div class="mt-2 grid grid-cols-2 gap-2">
-                <label class="flex h-9 items-center gap-2 rounded border border-white/10 bg-white/[0.04] px-2 text-[9px] text-white/50"><Icon name="lucide:video" class="h-3.5 w-3.5 shrink-0" /><select v-model="camId" class="min-w-0 flex-1 bg-transparent text-[9px] text-white/65 outline-none" @change="switchCamera"><option value="" class="bg-[#1b1c20]">Default camera</option><option v-for="d in devices.filter(d => d.kind === 'videoinput')" :key="d.deviceId" :value="d.deviceId" class="bg-[#1b1c20]">{{ d.label || 'Camera' }}</option></select></label>
-                <label class="flex h-9 items-center gap-2 rounded border border-white/10 bg-white/[0.04] px-2 text-[9px] text-white/50"><Icon name="lucide:mic" class="h-3.5 w-3.5 shrink-0" /><select v-model="micId" class="min-w-0 flex-1 bg-transparent text-[9px] text-white/65 outline-none" @change="switchMic"><option value="" class="bg-[#1b1c20]">Default microphone</option><option v-for="d in devices.filter(d => d.kind === 'audioinput')" :key="d.deviceId" :value="d.deviceId" class="bg-[#1b1c20]">{{ d.label || 'Microphone' }}</option></select></label>
+                <DarkSelect v-model="camId" :options="cameraOptions" placeholder="Default camera" icon="lucide:video" @update:model-value="switchCamera" />
+                <DarkSelect v-model="micId" :options="microphoneOptions" placeholder="Default microphone" icon="lucide:mic" @update:model-value="switchMic" />
               </div>
             </div>
             <div class="flex flex-col">
               <label class="text-[9px] font-semibold text-white/45">Title <span class="float-right text-white/20">Required</span></label>
               <input v-model="title" class="mt-1 h-9 w-full rounded border border-white/10 bg-transparent px-2.5 text-[11px] text-white outline-none focus:border-[#DE6129]/70" />
               <label class="mt-3 text-[9px] font-semibold text-white/45">Audience</label>
-              <select v-model="audience" class="mt-1 h-9 w-full rounded border border-white/10 bg-transparent px-2.5 text-[11px] text-white/70 outline-none"><option value="everyone" class="bg-[#1b1c20]">Everyone</option><option value="subscribers" disabled class="bg-[#1b1c20]">Subscribers only (member access not enabled)</option></select>
+              <div class="mt-1"><DarkSelect v-model="audience" :options="audienceOptions" /></div>
               <button type="button" class="mt-3 flex items-center justify-between rounded border border-white/10 px-2.5 py-2 text-left" @click="sendEmailWhenLive = !sendEmailWhenLive"><span class="text-[9.5px] text-white/55">Send email when live video starts</span><span class="flex h-4 w-7 items-center rounded-full p-0.5" :class="sendEmailWhenLive ? 'bg-[#DE6129]' : 'bg-white/15'"><span class="h-3 w-3 rounded-full bg-white transition-transform" :class="sendEmailWhenLive ? 'translate-x-3' : ''" /></span></button>
               <button type="button" class="mt-2 flex items-center justify-between rounded border border-white/10 px-2.5 py-2 text-left" @click="scheduleLater = !scheduleLater"><span class="text-[9.5px] text-white/55">Schedule for later</span><span class="flex h-4 w-7 items-center rounded-full p-0.5" :class="scheduleLater ? 'bg-[#DE6129]' : 'bg-white/15'"><span class="h-3 w-3 rounded-full bg-white transition-transform" :class="scheduleLater ? 'translate-x-3' : ''" /></span></button>
               <input v-if="scheduleLater" v-model="scheduledAt" type="datetime-local" class="mt-2 h-9 w-full rounded border border-white/10 bg-transparent px-2 text-[10px] text-white/70 outline-none" />
