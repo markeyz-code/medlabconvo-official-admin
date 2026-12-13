@@ -41,7 +41,7 @@ onMounted(load)
         <p class="mt-1 text-xs text-slate-500">Notes, conversations, live sessions and recordings — without leaving MedLabConvo.</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <NuxtLink to="/dashboard/studio/create?type=note" class="btn btn-outline">New note</NuxtLink>
+        <NuxtLink to="/dashboard/studio/note" class="btn btn-outline">New note</NuxtLink>
         <NuxtLink to="/dashboard/chat?create=1" class="btn btn-outline">New thread</NuxtLink>
         <NuxtLink to="/dashboard/studio/create?type=live" class="btn btn-primary">Schedule live</NuxtLink>
         <NuxtLink to="/dashboard/studio/live-studio" class="btn btn-primary">Live studio</NuxtLink>

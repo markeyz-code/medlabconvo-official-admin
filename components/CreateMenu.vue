@@ -10,7 +10,7 @@ const items = [
   { label: 'Article', description: 'Long-form Journo piece', icon: 'lucide:file-text', to: '/dashboard/journo/create', permission: 'convostack:create' },
   { label: 'Video', description: 'Publish a LabCast video', icon: 'lucide:video', to: '/dashboard/labcast?create=video', permission: 'labcast:create' },
   { label: 'Podcast', description: 'Publish a LabCast episode', icon: 'lucide:mic', to: '/dashboard/labcast?create=podcast', permission: 'labcast:create' },
-  { label: 'Note', description: 'Short thought or update', icon: 'lucide:sticky-note', to: '/dashboard/studio/create?type=note', permission: 'studio:create' },
+  { label: 'Note', description: 'Short thought or update', icon: 'lucide:sticky-note', to: '/dashboard/studio/note', permission: 'studio:create' },
   { label: 'Chat thread', description: 'Start a conversation', icon: 'lucide:messages-square', to: '/dashboard/chat?create=1', permission: 'studio:create' },
   { label: 'Live video', description: 'Schedule or go live', icon: 'lucide:radio', to: '/dashboard/studio/create?type=live', permission: 'studio:create' },
   { label: 'Recording studio', description: 'Go live and record with guests', icon: 'lucide:circle-dot', to: '/dashboard/studio/live-studio', permission: 'studio:create' },
