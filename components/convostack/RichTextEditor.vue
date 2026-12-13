@@ -1,6 +1,17 @@
 <template>
   <div class="rich-text-editor">
-    <div v-if="editor" class="flex flex-wrap items-center gap-0.5 border-b border-slate-100 bg-white px-0 py-1.5 sm:flex-nowrap">
+    <div v-if="editor" class="flex flex-wrap items-center gap-1 border-b border-slate-100 bg-white px-0 py-1.5 sm:flex-nowrap">
+      <select :value="activeBlock" class="editor-style-select" aria-label="Text style" @change="setBlock(($event.target as HTMLSelectElement).value)">
+        <option value="paragraph">Text</option>
+        <option value="h1">Heading 1</option>
+        <option value="h2">Heading 2</option>
+        <option value="h3">Heading 3</option>
+        <option value="quote">Quote</option>
+        <option value="code">Code block</option>
+      </select>
+
+      <span class="mx-0.5 h-4 w-px shrink-0 bg-slate-200" />
+
       <button type="button" @mousedown.prevent="editor.chain().focus().toggleBold().run()" :class="btnClass(editor.isActive('bold'))" title="Bold">
         <Icon name="lucide:bold" class="h-4 w-4" />
       </button>
@@ -10,20 +21,14 @@
       <button type="button" @mousedown.prevent="editor.chain().focus().toggleUnderline().run()" :class="btnClass(editor.isActive('underline'))" title="Underline">
         <Icon name="lucide:underline" class="h-4 w-4" />
       </button>
-
-      <span class="mx-1 h-4 w-px shrink-0 bg-slate-200" />
-
-      <button type="button" @mousedown.prevent="editor.chain().focus().toggleHeading({ level: 1 }).run()" :class="btnClass(editor.isActive('heading', { level: 1 }))" title="Heading 1">
-        <span class="text-[11px] font-bold">H1</span>
+      <button type="button" @mousedown.prevent="editor.chain().focus().toggleStrike().run()" :class="btnClass(editor.isActive('strike'))" title="Strikethrough">
+        <Icon name="lucide:strikethrough" class="h-4 w-4" />
       </button>
-      <button type="button" @mousedown.prevent="editor.chain().focus().toggleHeading({ level: 2 }).run()" :class="btnClass(editor.isActive('heading', { level: 2 }))" title="Heading 2">
-        <span class="text-[11px] font-bold">H2</span>
-      </button>
-      <button type="button" @mousedown.prevent="editor.chain().focus().toggleHeading({ level: 3 }).run()" :class="btnClass(editor.isActive('heading', { level: 3 }))" title="Heading 3">
-        <span class="text-[11px] font-bold">H3</span>
+      <button type="button" @mousedown.prevent="editor.chain().focus().toggleCode().run()" :class="btnClass(editor.isActive('code'))" title="Inline code">
+        <Icon name="lucide:code-2" class="h-4 w-4" />
       </button>
 
-      <span class="mx-1 h-4 w-px shrink-0 bg-slate-200" />
+      <span class="mx-0.5 h-4 w-px shrink-0 bg-slate-200" />
 
       <button type="button" @mousedown.prevent="editor.chain().focus().toggleBulletList().run()" :class="btnClass(editor.isActive('bulletList'))" title="Bulleted list">
         <Icon name="lucide:list" class="h-4 w-4" />
@@ -35,7 +40,7 @@
         <Icon name="lucide:quote" class="h-4 w-4" />
       </button>
 
-      <span class="mx-1 h-4 w-px shrink-0 bg-slate-200" />
+      <span class="mx-0.5 h-4 w-px shrink-0 bg-slate-200" />
 
       <button type="button" @mousedown.prevent="setLink" :class="btnClass(editor.isActive('link'))" title="Insert link">
         <Icon name="lucide:link-2" class="h-4 w-4" />
@@ -44,7 +49,36 @@
         <Icon :name="uploadingImage ? 'lucide:loader-2' : 'lucide:image-plus'" class="h-4 w-4" :class="{ 'animate-spin': uploadingImage }" />
       </button>
 
-      <span class="ml-auto flex items-center gap-0.5 pl-2">
+      <span class="ml-auto flex shrink-0 items-center gap-1 pl-1">
+        <div class="relative">
+          <button type="button" class="editor-menu-trigger" @click="showInsert = !showInsert">Insert <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
+          <div v-if="showInsert" class="editor-menu-panel">
+            <p class="px-2 pb-1 pt-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Alignment</p>
+            <div class="flex items-center gap-1 px-1 pb-1">
+              <button type="button" class="!w-auto flex-1 justify-center" title="Align left" @click="editor?.chain().focus().setTextAlign('left').run(); closeMenus()"><Icon name="lucide:align-left" class="h-3.5 w-3.5" /></button>
+              <button type="button" class="!w-auto flex-1 justify-center" title="Align center" @click="editor?.chain().focus().setTextAlign('center').run(); closeMenus()"><Icon name="lucide:align-center" class="h-3.5 w-3.5" /></button>
+              <button type="button" class="!w-auto flex-1 justify-center" title="Align right" @click="editor?.chain().focus().setTextAlign('right').run(); closeMenus()"><Icon name="lucide:align-right" class="h-3.5 w-3.5" /></button>
+            </div>
+            <span class="my-1 h-px bg-slate-100" />
+            <button type="button" @click="insertBlock('divider')"><Icon name="lucide:minus" class="h-3.5 w-3.5" />Divider</button>
+            <button type="button" @click="insertBlock('code')"><Icon name="lucide:code-2" class="h-3.5 w-3.5" />Code block</button>
+            <button type="button" @click="insertBlock('callout')"><Icon name="lucide:message-square-quote" class="h-3.5 w-3.5" />Callout</button>
+            <span class="my-1 h-px bg-slate-100" />
+            <p class="px-2 pb-1 pt-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Button</p>
+            <button type="button" @click="insertCta('subscribe')"><Icon name="lucide:bell-plus" class="h-3.5 w-3.5" />Subscribe button</button>
+            <button type="button" @click="insertCta('share')"><Icon name="lucide:share-2" class="h-3.5 w-3.5" />Share button</button>
+            <button type="button" @click="insertCta('comment')"><Icon name="lucide:message-circle" class="h-3.5 w-3.5" />Comment button</button>
+            <button type="button" @click="insertCta('custom')"><Icon name="lucide:link" class="h-3.5 w-3.5" />Custom button</button>
+          </div>
+        </div>
+        <div class="relative">
+          <button type="button" class="editor-menu-trigger" @click="showTemplates = !showTemplates">Templates <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
+          <div v-if="showTemplates" class="editor-menu-panel">
+            <button type="button" @click="applyTemplate('analysis')"><Icon name="lucide:file-text" class="h-3.5 w-3.5" />Analysis</button>
+            <button type="button" @click="applyTemplate('interview')"><Icon name="lucide:mic" class="h-3.5 w-3.5" />Interview</button>
+            <button type="button" @click="applyTemplate('fieldnotes')"><Icon name="lucide:notebook-pen" class="h-3.5 w-3.5" />Field notes</button>
+          </div>
+        </div>
         <button type="button" @mousedown.prevent="editor.chain().focus().undo().run()" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" title="Undo">
           <Icon name="lucide:undo-2" class="h-4 w-4" />
         </button>
@@ -70,8 +104,9 @@
 
 
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
+import { Node } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Link from '@tiptap/extension-link'
@@ -79,7 +114,6 @@ import TextAlign from '@tiptap/extension-text-align'
 import Image from '@tiptap/extension-image'
 import Placeholder from '@tiptap/extension-placeholder'
 import PromptModal from '@/components/PromptModal.vue'
-import { ref } from 'vue'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 
 interface Props {
@@ -99,6 +133,33 @@ const showLinkPrompt = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
 const { singleUploadFile, loading: uploadingImage } = useSingleUploadFile()
 const previousUrl = ref('')
+const showInsert = ref(false)
+const showTemplates = ref(false)
+
+const CtaButton = Node.create({
+  name: 'ctaButton',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      label: { default: 'Subscribe' },
+      href: { default: 'https://www.medlabconvo.com/subscribe' },
+    }
+  },
+  parseHTML() {
+    return [{ tag: 'a[data-cta]' }]
+  },
+  renderHTML({ node }) {
+    return ['a', {
+      class: 'journo-cta',
+      href: node.attrs.href,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'data-cta': 'true',
+    }, node.attrs.label]
+  },
+})
 
 const editor = useEditor({
   content: props.modelValue || '',
@@ -109,6 +170,7 @@ const editor = useEditor({
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Image.configure({ inline: false, allowBase64: false, HTMLAttributes: { class: 'rounded-xl max-w-full my-6 border border-slate-100' } }),
     Placeholder.configure({ placeholder: props.placeholder }),
+    CtaButton,
   ],
   editorProps: {
     attributes: {
@@ -137,6 +199,73 @@ const btnClass = (active: boolean) => [
   'flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors',
   active ? 'bg-[#27628C]/10 text-[#27628C]' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
 ]
+
+const activeBlock = computed(() => {
+  if (!editor.value) return 'paragraph'
+  if (editor.value.isActive('heading', { level: 1 })) return 'h1'
+  if (editor.value.isActive('heading', { level: 2 })) return 'h2'
+  if (editor.value.isActive('heading', { level: 3 })) return 'h3'
+  if (editor.value.isActive('blockquote')) return 'quote'
+  if (editor.value.isActive('codeBlock')) return 'code'
+  return 'paragraph'
+})
+
+const setBlock = (value: string) => {
+  if (!editor.value) return
+  if (value === 'paragraph') editor.value.chain().focus().setParagraph().run()
+  else if (value === 'quote') editor.value.chain().focus().toggleBlockquote().run()
+  else if (value === 'code') editor.value.chain().focus().toggleCodeBlock().run()
+  else editor.value.chain().focus().toggleHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 }).run()
+}
+
+const closeMenus = () => {
+  showInsert.value = false
+  showTemplates.value = false
+}
+
+const insertBlock = (kind: 'divider' | 'code' | 'callout') => {
+  if (!editor.value) return
+  if (kind === 'divider') editor.value.chain().focus().setHorizontalRule().run()
+  if (kind === 'code') editor.value.chain().focus().toggleCodeBlock().run()
+  if (kind === 'callout') editor.value.chain().focus().insertContent('<blockquote><p><strong>Note:</strong> Add a short callout here.</p></blockquote>').run()
+  closeMenus()
+}
+
+const insertCta = (kind: 'subscribe' | 'share' | 'comment' | 'custom') => {
+  if (!editor.value) return
+  let label = 'Subscribe to Journo'
+  let href = 'https://www.medlabconvo.com/subscribe'
+  if (kind === 'share') {
+    label = 'Share this piece'
+    href = typeof window !== 'undefined' ? window.location.href : 'https://www.medlabconvo.com/journo'
+  } else if (kind === 'comment') {
+    label = 'Join the conversation'
+    href = '#comments'
+  } else if (kind === 'custom') {
+    const customLabel = window.prompt('Button label', 'Read more')
+    if (!customLabel) return
+    const customHref = window.prompt('Button URL', 'https://')
+    if (!customHref) return
+    label = customLabel
+    href = customHref
+  }
+  editor.value.chain().focus().insertContent({ type: 'ctaButton', attrs: { label, href } }).run()
+  closeMenus()
+}
+
+const templates: Record<string, string> = {
+  analysis: '<h2>The context</h2><p>Set the scene and explain why this matters now.</p><h2>What the evidence says</h2><p>Bring in the data, the voices and the nuance.</p><h2>Why it matters</h2><p>Leave the reader with a clear next question.</p>',
+  interview: '<h2>Meet the guest</h2><p>Introduce the person and the work they do.</p><h2>The conversation</h2><blockquote><p>Add the most striking quote from your conversation here.</p></blockquote><p>Continue the conversation.</p>',
+  fieldnotes: '<p><em>Field notes from the laboratory.</em></p><h2>What I observed</h2><p>Write the detail only you could have noticed.</p><h2>What it means</h2><p>Connect the observation to the bigger picture.</p>',
+}
+
+const applyTemplate = (name: string) => {
+  if (!editor.value) return
+  const hasContent = editor.value.getText().trim().length > 0
+  if (hasContent && !window.confirm('Replace the current body with this template?')) return
+  editor.value.commands.setContent(templates[name] || '', { emitUpdate: true })
+  closeMenus()
+}
 
 const triggerImageUpload = () => imageInput.value?.click()
 
@@ -169,6 +298,56 @@ const handleLinkConfirm = (url: string) => {
 
 <style>
 .rich-text-editor { background: transparent; }
+.editor-style-select {
+  height: 32px;
+  min-width: 92px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  outline: none;
+}
+.editor-style-select:focus { border-color: #27628C; }
+.editor-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.editor-menu-trigger:hover { background: #f1f5f9; color: #0f172a; }
+.editor-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  width: 190px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px;
+  box-shadow: 0 12px 30px rgba(10, 32, 43, 0.14);
+}
+.editor-menu-panel button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border-radius: 5px;
+  padding: 7px 8px;
+  text-align: left;
+  font-size: 10.5px;
+  color: #475569;
+}
+.editor-menu-panel button:hover { background: #f5f8fa; color: #0a202b; }
 .ProseMirror {
   min-height: 420px;
   outline: none;
@@ -193,6 +372,7 @@ const handleLinkConfirm = (url: string) => {
 .ProseMirror code { background: #f1f5f9; padding: 0.15em 0.3em; border-radius: 0.25rem; font-size: 0.875rem; }
 .ProseMirror hr { border: none; border-top: 1px solid #e2e8f0; margin: 2em 0; }
 .ProseMirror a { color: #27628C; text-decoration: underline; text-underline-offset: 2px; }
+.ProseMirror .journo-cta { display: inline-flex; margin: 1.25em 0; border-radius: 6px; background: #27628C; padding: 10px 16px; color: #fff !important; font-size: 12px; font-weight: 700; text-decoration: none !important; }
 .ProseMirror img { border-radius: 0.6rem; border: 1px solid #e8eef2; margin: 1.5em 0; max-width: 100%; }
 .ProseMirror img.ProseMirror-selectednode { outline: 2px solid #27628C; outline-offset: 2px; }
 </style>

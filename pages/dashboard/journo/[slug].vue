@@ -11,7 +11,7 @@
       <button class="mt-6 rounded-xl bg-white px-6 py-3 font-bold text-slate-600 transition hover:bg-slate-200" @click="onCancel">Go back</button>
     </div>
 
-    <ConvoStackEditor v-else :publication="publication" :saving="saving" @save="onSave" @cancel="onCancel" />
+    <ConvoStackEditor v-else :publication="publication" :saving="saving" @save="onSave" @cancel="onCancel" @delete="onDelete" />
   </div>
 </template>
 
@@ -57,6 +57,17 @@ const onSave = async (payload: any) => {
     if (updated?.slug && updated.slug !== slug) router.replace(`/dashboard/journo/${updated.slug}`)
   } finally {
     saving.value = false
+  }
+}
+
+const onDelete = async () => {
+  if (!publication.value?._id) return
+  if (!window.confirm('Delete this publication permanently? This cannot be undone.')) return
+  try {
+    await convostack_api.$_delete_publication(publication.value._id)
+    router.push('/dashboard/journo')
+  } catch (error) {
+    console.error('Failed to delete publication', error)
   }
 }
 

@@ -22,6 +22,9 @@ export const convostack_api = {
   $_get_studio_stats: () => {
     return GATEWAY_ENDPOINT.get('/convostack/admin/stats')
   },
+  $_send_test_email: (id: string, email: string) => {
+    return GATEWAY_ENDPOINT.post(`/convostack/admin/${id}/test-email`, { email })
+  },
   $_get_all_comments: () => {
     return GATEWAY_ENDPOINT.get('/convostack/admin/comments')
   },
