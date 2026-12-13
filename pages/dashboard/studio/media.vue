@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl space-y-5">
+  <div class="w-full space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <NuxtLink to="/dashboard/studio" class="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100"><Icon name="lucide:arrow-left" class="h-4 w-4" /></NuxtLink>

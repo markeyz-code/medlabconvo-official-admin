@@ -100,7 +100,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl space-y-5">
+  <div class="w-full space-y-5">
     <div class="flex items-center justify-between gap-3">
       <div>
         <NuxtLink to="/dashboard/studio" class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#27628C]">Studio</NuxtLink>
@@ -110,6 +110,7 @@ onBeforeUnmount(() => {
       <NuxtLink to="/dashboard/studio" class="btn btn-outline">Back</NuxtLink>
     </div>
 
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
     <section class="rounded-2xl border border-slate-200 bg-white p-5">
       <div class="flex flex-wrap items-center gap-2">
         <button class="btn" :class="mode === 'audio' ? 'btn-primary' : 'btn-outline'" :disabled="recording" @click="mode = 'audio'">Audio</button>
@@ -117,7 +118,7 @@ onBeforeUnmount(() => {
         <span v-if="recording" class="ml-auto inline-flex items-center gap-2 text-[11px] font-semibold text-rose-600"><span class="h-2 w-2 animate-pulse rounded-full bg-rose-500" /> Recording {{ Math.floor(seconds / 60) }}:{{ String(seconds % 60).padStart(2, '0') }}</span>
       </div>
 
-      <div class="mt-5 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-[#fbfcfc] px-4 py-12 text-center">
+      <div class="mt-5 flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-[#fbfcfc] px-4 py-12 text-center">
         <div class="flex h-14 w-14 items-center justify-center rounded-full bg-[#27628C]/10 text-[#27628C]">
           <Icon :name="mode === 'video' ? 'lucide:video' : 'lucide:mic'" class="h-6 w-6" />
         </div>
@@ -141,5 +142,22 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="blob" class="mt-2 text-[9.5px] text-slate-400">Recordings over 10MB cannot be uploaded. You can download and add them as a media URL instead.</p>
     </section>
+
+    <aside class="space-y-4">
+      <section class="rounded-2xl border border-slate-200 bg-white p-5">
+        <p class="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Recording tips</p>
+        <ul class="mt-3 space-y-3 text-[10.5px] leading-5 text-slate-500">
+          <li class="flex gap-2"><Icon name="lucide:check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#27628C]" />Use a quiet room and test your microphone first.</li>
+          <li class="flex gap-2"><Icon name="lucide:check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#27628C]" />For video, sit facing a light source rather than a bright window behind you.</li>
+          <li class="flex gap-2"><Icon name="lucide:check" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#27628C]" />Keep recordings short enough to stay under the 10MB upload limit.</li>
+        </ul>
+      </section>
+      <section class="rounded-2xl border border-[#dbe7ee] bg-[#f5f9fb] p-5">
+        <p class="text-[9px] font-bold uppercase tracking-[0.12em] text-[#27628C]">What happens next</p>
+        <p class="mt-2 text-[11px] leading-6 text-slate-600">Published recordings appear in Studio → Recordings and on the public Studio page. You can edit the title or remove it later.</p>
+        <NuxtLink to="/dashboard/studio" class="btn btn-outline mt-4 w-full">View Studio</NuxtLink>
+      </section>
+    </aside>
+    </div>
   </div>
 </template>
