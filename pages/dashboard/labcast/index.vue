@@ -681,6 +681,8 @@ definePageMeta({
   
   // Reactive state
   const showCreateModal = ref(false)
+  const route = useRoute()
+  onMounted(() => { if (route.query.create) showCreateModal.value = true })
   const showDeleteModal = ref(false)
   const showPreviewModal = ref(false)
   const editingEpisode = ref<LabCast | null>(null)

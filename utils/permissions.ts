@@ -15,6 +15,7 @@ export const PERMISSION_RESOURCES = {
   publications: ["read", "create", "update", "delete", "publish"],
   convostack: ["read", "create", "update", "delete"],
   labcast: ["read", "create", "update", "delete"],
+  studio: ["read", "create", "update", "delete"],
   products: ["read", "create", "update", "delete"],
   programs: ["read", "create", "update", "delete"],
   blogs: ["read", "create", "update", "delete", "publish"],
@@ -44,6 +45,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     ...expandResource("publications"),
     ...expandResource("convostack"),
     ...expandResource("labcast"),
+    ...expandResource("studio"),
     ...expandResource("products"),
     ...expandResource("programs"),
     ...expandResource("blogs"),
@@ -63,6 +65,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     ...expandResource("publications"),
     ...expandResource("convostack"),
     ...expandResource("labcast"),
+    ...expandResource("studio"),
     ...expandResource("products"),
     ...expandResource("programs"),
     ...expandResource("blogs"),
@@ -77,6 +80,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     ...expandResource("convostack"),
     ...expandResource("blogs"),
     ...expandResource("labcast"),
+    ...expandResource("studio"),
     ...expandResource("forms"),
     ...expandResource("programs"),
     ...expandResource("campaigns"),
@@ -237,6 +241,11 @@ export function permissionForRequest(method: string, url: string): string | null
     if (read) return "convostack:read"
     if (remove) return "convostack:delete"
     if (write) return rest.length ? "convostack:update" : "convostack:create"
+  }
+  if (root === "studio") {
+    if (read) return "studio:read"
+    if (remove) return "studio:delete"
+    if (write) return rest.length ? "studio:update" : "studio:create"
   }
   if (root === "labcast") {
     if (read) return "labcast:read"

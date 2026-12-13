@@ -12,6 +12,7 @@ export const ROUTE_PERMISSIONS: Array<{ prefix: string; permission: string }> = 
   { prefix: "/dashboard/convostack", permission: "convostack:read" },
   { prefix: "/dashboard/journo", permission: "convostack:read" },
   { prefix: "/dashboard/labcast", permission: "labcast:read" },
+  { prefix: "/dashboard/studio", permission: "studio:read" },
   { prefix: "/dashboard/products", permission: "products:read" },
   { prefix: "/dashboard/programs", permission: "programs:read" },
   { prefix: "/dashboard/blogs", permission: "blogs:read" },

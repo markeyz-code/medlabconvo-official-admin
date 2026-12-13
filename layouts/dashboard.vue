@@ -154,6 +154,8 @@
         </div>
 
         <div class="header-actions">
+          <CreateMenu />
+
           <button class="search-trigger" @click="showSearchModal = true">
             <Icon name="lucide:search" class="w-4 h-4" />
             <span class="search-label">Search anything…</span>
@@ -335,6 +337,7 @@
 </template>
 
 <script setup lang="ts">
+import CreateMenu from '@/components/CreateMenu.vue'
 import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '~/components/Icon.vue'
@@ -400,6 +403,7 @@ const NAVIGATION: NavSection[] = [
     items: [
       { name: 'Journo', path: '/dashboard/journo', icon: 'lucide:newspaper', permission: 'convostack:read' },
       { name: 'LabCast', path: '/dashboard/labcast', icon: 'lucide:mic', permission: 'labcast:read' },
+      { name: 'Studio', path: '/dashboard/studio', icon: 'lucide:layers', permission: 'studio:read' },
       { name: 'Blogs', path: '/dashboard/blogs', icon: 'lucide:newspaper', permission: 'blogs:read' },
       { name: 'Short Reads', path: '/dashboard/short-reads', icon: 'lucide:layers', permission: 'short_reads:read' },
       { name: 'Programs', path: '/dashboard/programs', icon: 'lucide:graduation-cap', permission: 'programs:read' },
@@ -494,6 +498,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/dashboard/publications/categories': 'Journo categories',
   '/dashboard/journo': 'Journo',
   '/dashboard/labcast': 'LabCast',
+  '/dashboard/studio': 'Studio',
   '/dashboard/blogs': 'Blogs',
   '/dashboard/short-reads': 'Short Reads',
   '/dashboard/programs': 'Programs',
@@ -523,6 +528,9 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/dashboard/journo/settings': 'Set the name, voice and email details of Journo.',
   '/dashboard/journo/create': 'Write a new publication and publish it to Journo.',
   '/dashboard/labcast': 'Manage LabCast seasons, episodes, guests and publishing state.',
+  '/dashboard/studio': 'Write notes, start conversations, schedule live sessions and publish recordings.',
+  '/dashboard/studio/create': 'Create a note, conversation or live session for MedLabConvo Studio.',
+  '/dashboard/studio/recording': 'Record audio or video in the browser and publish it to Studio.',
   '/dashboard/blogs': 'Draft, review and publish editorial blog posts.',
   '/dashboard/short-reads': 'Manage short-form story carousels and cover images.',
   '/dashboard/programs': 'Run programmes, registration windows and applications.',
