@@ -153,6 +153,11 @@ export const programs_api = {
     return GATEWAY_ENDPOINT.get(url)
   },
 
+  $_get_all_applications: async () => {
+    const url = `/programs/applications/all`
+    return GATEWAY_ENDPOINT.get(url)
+  },
+
   $_soft_delete_program: async (programId: string) => {
     const url = `/programs/${programId}/soft`
     return GATEWAY_ENDPOINT.delete(url)

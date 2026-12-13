@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { convostack_api } from '@/api_factory/modules/convostack'
 import { useGetSubscriptions } from '@/composables/modules/subscriptions/useGetSubscriptions'
+import { programs_api } from '@/api_factory/modules/programs'
 import AdminTableLoading from '@/components/AdminTableLoading.vue'
 import AdminEmptyState from '@/components/AdminEmptyState.vue'
 
@@ -9,6 +10,8 @@ const stats = ref<any>(null)
 const publications = ref<any[]>([])
 const comments = ref<any[]>([])
 const subscriptions = ref<any[]>([])
+const applications = ref<any[]>([])
+const copiedLink = ref('')
 const router = useRouter()
 
 const { getSubscriptions } = useGetSubscriptions()
@@ -16,16 +19,18 @@ const { getSubscriptions } = useGetSubscriptions()
 const load = async () => {
   loading.value = true
   try {
-    const [statsRes, publicationsRes, commentsRes, subscriptionsRes] = await Promise.all([
+    const [statsRes, publicationsRes, commentsRes, subscriptionsRes, applicationsRes] = await Promise.all([
       convostack_api.$_get_studio_stats(),
       convostack_api.$_get_publications(),
       convostack_api.$_get_all_comments(),
       getSubscriptions(),
+      programs_api.$_get_all_applications().catch(() => ({ data: [] })),
     ])
     stats.value = statsRes.data
     publications.value = publicationsRes.data || []
     comments.value = commentsRes.data || []
     subscriptions.value = subscriptionsRes || []
+    applications.value = applicationsRes.data || []
   } catch (error) {
     console.error('Failed to load Journo analytics', error)
   } finally {
@@ -42,6 +47,62 @@ const totalLikes = computed(() => stats.value?.totalLikes ?? published.value.red
 const totalComments = computed(() => stats.value?.totalComments ?? comments.value.length)
 const averageViews = computed(() => published.value.length ? Math.round(totalViews.value / published.value.length) : 0)
 const engagementRate = computed(() => totalViews.value ? (((totalLikes.value + totalComments.value) / totalViews.value) * 100) : 0)
+const sourceName = (attribution: any) => {
+  const source = String(attribution?.source || '').trim().toLowerCase()
+  if (!source || source === 'direct') return 'Direct / unknown'
+  return source.charAt(0).toUpperCase() + source.slice(1)
+}
+
+const groupSources = (items: any[]) => {
+  const groups = new Map<string, number>()
+  for (const item of items) {
+    const key = sourceName(item.attribution)
+    groups.set(key, (groups.get(key) || 0) + 1)
+  }
+  return [...groups.entries()]
+    .map(([source, count]) => ({ source, count }))
+    .sort((a, b) => b.count - a.count)
+}
+
+const subscriberSources = computed(() => groupSources(activeSubscribers.value))
+const applicationSources = computed(() => groupSources(applications.value))
+const attributedSubscribers = computed(() => activeSubscribers.value.filter((s: any) => s.attribution?.source).length)
+const attributedApplications = computed(() => applications.value.filter((a: any) => a.attribution?.source).length)
+const sourceMax = computed(() => Math.max(1, ...subscriberSources.value.map(s => s.count)))
+const applicationMax = computed(() => Math.max(1, ...applicationSources.value.map(s => s.count)))
+const pageBucket = (path: string) => {
+  if (!path) return 'Other / unknown'
+  if (path.startsWith('/journo')) return 'Journo'
+  if (path.startsWith('/lab-cast')) return 'LabCast'
+  if (path.startsWith('/programs') || path.startsWith('/forms')) return 'Programmes'
+  return 'Other / direct'
+}
+const subscriberPages = computed(() => {
+  const groups = new Map<string, number>()
+  for (const sub of activeSubscribers.value) {
+    const key = pageBucket(sub.attribution?.page || '')
+    groups.set(key, (groups.get(key) || 0) + 1)
+  }
+  return [...groups.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count)
+})
+
+const campaignLinks = [
+  { label: 'Instagram → Journo', url: 'https://www.medlabconvo.com/journo?utm_source=instagram&utm_medium=social&utm_campaign=journo_growth' },
+  { label: 'LinkedIn → Programmes', url: 'https://www.medlabconvo.com/programs?utm_source=linkedin&utm_medium=social&utm_campaign=programmes_growth' },
+  { label: 'X → LabCast', url: 'https://www.medlabconvo.com/lab-cast?utm_source=x&utm_medium=social&utm_campaign=labcast_growth' },
+  { label: 'WhatsApp → Journo', url: 'https://www.medlabconvo.com/journo?utm_source=whatsapp&utm_medium=social&utm_campaign=journo_growth' },
+]
+
+const copyCampaignLink = async (url: string) => {
+  try {
+    await navigator.clipboard.writeText(url)
+    copiedLink.value = url
+    window.setTimeout(() => { copiedLink.value = '' }, 2000)
+  } catch {
+    // Clipboard can be blocked outside a secure context.
+  }
+}
+
 const readCompletion = computed(() => {
   const averages = published.value.filter(p => p.readTime > 0)
   return averages.length ? Math.round(averages.reduce((sum, p) => sum + p.readTime, 0) / averages.length) : 0
@@ -185,6 +246,67 @@ const openPublication = (publication: any) => {
                 <span class="w-4 text-right text-[9px] font-semibold text-slate-500">{{ item.value }}</span>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid gap-4 lg:grid-cols-2">
+        <div class="rounded-xl border border-slate-100 bg-white p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">Acquisition</p>
+              <h2 class="mt-1 text-sm font-semibold text-slate-900">Subscriber sources</h2>
+            </div>
+            <span class="text-[9.5px] text-slate-400">{{ attributedSubscribers }} tagged</span>
+          </div>
+          <div class="mt-4 space-y-3">
+            <div v-for="item in subscriberSources" :key="item.source">
+              <div class="flex items-center justify-between text-[10px]"><span class="font-semibold text-slate-600">{{ item.source }}</span><span class="text-slate-400">{{ item.count }}</span></div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-[#27628C]" :style="{ width: `${(item.count / sourceMax) * 100}%` }" /></div>
+            </div>
+            <p v-if="!subscriberSources.length" class="text-[10px] text-slate-400">No subscriber attribution yet.</p>
+          </div>
+          <div class="mt-4 border-t border-slate-100 pt-3">
+            <p class="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Converted on</p>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span v-for="item in subscriberPages" :key="item.label" class="rounded-md bg-slate-50 px-2 py-1 text-[9px] font-semibold text-slate-500">{{ item.label }} · {{ item.count }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-100 bg-white p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-slate-400">Acquisition</p>
+              <h2 class="mt-1 text-sm font-semibold text-slate-900">Programme applications</h2>
+            </div>
+            <span class="text-[9.5px] text-slate-400">{{ attributedApplications }} tagged</span>
+          </div>
+          <div class="mt-4 space-y-3">
+            <div v-for="item in applicationSources" :key="item.source">
+              <div class="flex items-center justify-between text-[10px]"><span class="font-semibold text-slate-600">{{ item.source }}</span><span class="text-slate-400">{{ item.count }}</span></div>
+              <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-[#DE6129]" :style="{ width: `${(item.count / applicationMax) * 100}%` }" /></div>
+            </div>
+            <p v-if="!applicationSources.length" class="text-[10px] text-slate-400">No application attribution yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="rounded-xl border border-[#dbe7ee] bg-[#f5f9fb] p-4">
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="text-[9px] font-bold uppercase tracking-[0.1em] text-[#27628C]">Campaign links</p>
+            <h2 class="mt-1 text-sm font-semibold text-slate-900">Post these links from social</h2>
+            <p class="mt-1 text-[9.5px] text-slate-500">UTM tags tell you which social channel produced a subscriber or programme application.</p>
+          </div>
+        </div>
+        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+          <div v-for="link in campaignLinks" :key="link.label" class="flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2.5">
+            <div class="min-w-0 flex-1">
+              <p class="text-[9.5px] font-semibold text-slate-700">{{ link.label }}</p>
+              <p class="mt-0.5 truncate font-mono text-[8.5px] text-slate-400">{{ link.url }}</p>
+            </div>
+            <button type="button" class="btn btn-outline shrink-0" @click="copyCampaignLink(link.url)">{{ copiedLink === link.url ? 'Copied' : 'Copy' }}</button>
           </div>
         </div>
       </section>

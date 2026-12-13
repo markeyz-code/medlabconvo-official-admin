@@ -5,6 +5,7 @@ export type Subscription = {
   id?: string
   email: string
   isActive?: boolean
+  attribution?: Record<string, any>
   subscribedTo?: string[]
   unsubscribedAt?: string
   createdAt?: string

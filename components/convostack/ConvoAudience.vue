@@ -70,12 +70,15 @@ const handleDelete = async () => {
 }
 
 const exportCsv = () => {
-  const rows = [['Email', 'Status', 'Joined', 'Interests']]
+  const rows = [['Email', 'Status', 'Joined', 'Interests', 'Source', 'Campaign', 'Page']]
   filtered.value.forEach((s: any) => rows.push([
     s.email,
     s.isActive ? 'Active' : 'Inactive',
     s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '',
     Array.isArray(s.subscribedTo) ? s.subscribedTo.join('; ') : '',
+    s.attribution?.source || 'Direct',
+    s.attribution?.campaign || '',
+    s.attribution?.page || '',
   ]))
   const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -144,6 +147,7 @@ const formatDate = (value?: string) => value ? new Date(value).toLocaleDateStrin
               <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Status</th>
               <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Joined</th>
               <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Interests</th>
+              <th class="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Source</th>
               <th class="px-4 py-3 text-right text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Actions</th>
             </tr>
           </thead>
@@ -160,6 +164,10 @@ const formatDate = (value?: string) => value ? new Date(value).toLocaleDateStrin
               </td>
               <td class="px-4 py-3 text-xs text-slate-500">{{ formatDate(subscriber.createdAt) }}</td>
               <td class="px-4 py-3 text-[10px] text-slate-500">{{ (subscriber.subscribedTo || []).join(', ') || 'All updates' }}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex rounded-md bg-slate-50 px-2 py-0.5 text-[9.5px] font-semibold text-slate-600">{{ subscriber.attribution?.source || 'Direct' }}</span>
+                <p v-if="subscriber.attribution?.page" class="mt-0.5 max-w-[8rem] truncate text-[8.5px] text-slate-400">{{ subscriber.attribution.page }}</p>
+              </td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-1">
                   <button v-if="subscriber.isActive" type="button" class="p-2 text-slate-400 hover:text-amber-600" title="Unsubscribe" @click="handleUnsubscribe(subscriber)"><Icon name="lucide:mail-x" class="h-4 w-4" /></button>
