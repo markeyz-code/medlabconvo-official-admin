@@ -4,6 +4,7 @@ import { studio_api } from '@/api_factory/modules/studio'
 import { useUser } from '@/composables/modules/auth/user'
 import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
+import { upload_api } from '@/api_factory/core/upload'
 import RichTextEditor from '@/components/convostack/RichTextEditor.vue'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth', permission: 'studio:create' })
@@ -11,7 +12,8 @@ const route = useRoute()
 const router = useRouter()
 const { user } = useUser()
 const { showToast } = useCustomToast()
-const { singleUploadFile, loading: uploading } = useSingleUploadFile()
+const { singleUploadFile } = useSingleUploadFile()
+const uploading = ref(false)
 const type = computed<'podcast' | 'video'>(() => route.query.type === 'video' ? 'video' : 'podcast')
 const label = computed(() => type.value === 'podcast' ? 'Podcast' : 'Video')
 const title = ref('')
@@ -39,12 +41,16 @@ const isAudio = computed(() => type.value === 'podcast' || /\.(mp3|wav|m4a|aac|o
 const upload = async (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
-  if (file.size > 10 * 1024 * 1024) {
-    showToast({ title: 'File too large', message: 'Keep uploads under 10MB for now.', toastType: 'error' })
+  if (file.size > 100 * 1024 * 1024) {
+    showToast({ title: 'File too large', message: 'Keep uploads under 100MB.', toastType: 'error' })
     return
   }
-  const res = await singleUploadFile(file)
-  if (res?.url) mediaUrl.value = res.url
+  uploading.value = true
+  try {
+    const formData = new FormData(); formData.append('file', file)
+    const res = await upload_api.$_upload_media(formData)
+    if (res.data?.url) mediaUrl.value = res.data.url
+  } catch { showToast({ title: 'Upload failed', message: 'Could not upload this media file.', toastType: 'error' }) } finally { uploading.value = false }
   if (fileInput.value) fileInput.value.value = ''
 }
 const uploadCover = async (event: Event) => {
@@ -64,13 +70,17 @@ const startRecording = async (mode: 'audio' | 'video') => {
     recorder.onstop = async () => {
       const blob = new Blob(chunks, { type: mode === 'video' ? 'video/webm' : 'audio/webm' })
       stream?.getTracks().forEach(t => t.stop()); stream = null
-      if (blob.size > 10 * 1024 * 1024) {
-        showToast({ title: 'Recording too large', message: 'Keep the recording under 10MB.', toastType: 'error' })
+      if (blob.size > 100 * 1024 * 1024) {
+        showToast({ title: 'Recording too large', message: 'Keep the recording under 100MB.', toastType: 'error' })
         return
       }
       const file = new File([blob], `studio-${Date.now()}.webm`, { type: blob.type })
-      const res = await singleUploadFile(file)
-      if (res?.url) mediaUrl.value = res.url
+      uploading.value = true
+      try {
+        const formData = new FormData(); formData.append('file', file)
+        const res = await upload_api.$_upload_media(formData)
+        if (res.data?.url) mediaUrl.value = res.data.url
+      } catch { showToast({ title: 'Upload failed', message: 'Could not upload the recording.', toastType: 'error' }) } finally { uploading.value = false }
     }
     recorder.start(1000)
     recording.value = true
@@ -152,7 +162,7 @@ onBeforeUnmount(() => {
         <button class="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-center transition hover:border-[#27628C]/50 hover:bg-[#fbfdfe]" @click="fileInput?.click()">
           <span class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-50 text-slate-400"><Icon :name="uploading ? 'lucide:loader-2' : 'lucide:upload'" class="h-5 w-5" :class="{ 'animate-spin': uploading }" /></span>
           <p class="mt-3 text-[12px] font-semibold text-slate-700">{{ uploading ? 'Uploading…' : 'Upload a video or audio file' }}</p>
-          <p class="mt-1 text-[9.5px] text-slate-400">Audio or video · up to 10MB</p>
+          <p class="mt-1 text-[9.5px] text-slate-400">Audio or video · up to 100MB</p>
         </button>
         <div class="flex flex-col justify-center rounded-xl bg-[#f7f9f8] p-4">
           <p class="text-[10px] text-slate-500">Or record it here</p>
@@ -179,7 +189,7 @@ onBeforeUnmount(() => {
           <div class="mt-3"><label class="field-label">Status</label><select v-model="status" class="input"><option value="draft">Draft</option><option value="published">Published</option></select></div>
           <button class="btn btn-outline mt-4 w-full" :disabled="saving || !title.trim()" @click="save('draft')">Save draft</button>
         </section>
-        <p class="px-1 text-[9px] leading-4 text-slate-400">Uploads and recordings are stored in Cloudinary. Keep media under 10MB.</p>
+        <p class="px-1 text-[9px] leading-4 text-slate-400">Uploads and recordings are stored in Cloudinary. Keep media under 100MB.</p>
       </aside>
     </div>
 
