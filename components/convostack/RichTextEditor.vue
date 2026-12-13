@@ -1,9 +1,10 @@
 <template>
   <div class="rich-text-editor">
+    <div v-if="anyMenuOpen" class="editor-sheet-backdrop sm:hidden" @click="closeMenus" />
     <div v-if="editor" class="flex flex-wrap items-center gap-1 border-b border-slate-100 bg-white px-0 py-1.5 sm:flex-nowrap">
       <div class="relative">
         <button type="button" class="editor-style-trigger" @click="showStyle = !showStyle">{{ activeStyleLabel }} <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
-        <div v-if="showStyle" class="editor-menu-panel !w-[150px]">
+        <div v-if="showStyle" class="editor-menu-panel">
           <button v-for="option in styleOptions" :key="option.value" type="button" @click="setBlock(option.value); showStyle = false">{{ option.label }}</button>
         </div>
       </div>
@@ -51,6 +52,10 @@
         <div class="relative">
           <button type="button" class="editor-menu-trigger" @click="showInsert = !showInsert">Insert <Icon name="lucide:chevron-down" class="h-3 w-3" /></button>
           <div v-if="showInsert" class="editor-menu-panel">
+            <p class="px-2 pb-1 pt-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Media</p>
+            <button type="button" @click="audioInput?.click(); closeMenus()"><Icon name="lucide:headphones" class="h-3.5 w-3.5" />Upload audio</button>
+            <button type="button" @click="videoInput?.click(); closeMenus()"><Icon name="lucide:video" class="h-3.5 w-3.5" />Upload video</button>
+            <span class="my-1 h-px bg-slate-100" />
             <p class="px-2 pb-1 pt-1.5 text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Alignment</p>
             <div class="flex items-center gap-1 px-1 pb-1">
               <button type="button" class="!w-auto flex-1 justify-center" title="Align left" @click="editor?.chain().focus().setTextAlign('left').run(); closeMenus()"><Icon name="lucide:align-left" class="h-3.5 w-3.5" /></button>
@@ -89,6 +94,8 @@
     <EditorContent :editor="editor" class="editor-content prose prose-sm max-w-none focus:outline-none" />
 
     <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="handleImageUpload" />
+    <input ref="audioInput" type="file" accept="audio/*" class="hidden" @change="handleMediaUpload($event, 'audio')" />
+    <input ref="videoInput" type="file" accept="video/*" class="hidden" @change="handleMediaUpload($event, 'video')" />
 
     <PromptModal
       v-model="showLinkPrompt"
@@ -105,6 +112,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import { Node } from '@tiptap/core'
+import { upload_api } from '@/api_factory/core/upload'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Link from '@tiptap/extension-link'
@@ -129,11 +137,47 @@ const emit = defineEmits<{
 
 const showLinkPrompt = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
+const audioInput = ref<HTMLInputElement | null>(null)
+const videoInput = ref<HTMLInputElement | null>(null)
+const uploadingMedia = ref(false)
 const { singleUploadFile, loading: uploadingImage } = useSingleUploadFile()
 const previousUrl = ref('')
 const showStyle = ref(false)
 const showInsert = ref(false)
 const showTemplates = ref(false)
+const anyMenuOpen = computed(() => showStyle.value || showInsert.value || showTemplates.value)
+
+const MediaBlock = Node.create({
+  name: 'mediaBlock',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      src: { default: '' },
+      mediaType: { default: 'audio' },
+      caption: { default: '' },
+    }
+  },
+  parseHTML() {
+    return [{
+      tag: 'div[data-media-block]',
+      getAttrs: (element: any) => ({
+        src: element.getAttribute('data-src') || '',
+        mediaType: element.getAttribute('data-media-block') || 'audio',
+        caption: element.getAttribute('data-caption') || '',
+      }),
+    }]
+  },
+  renderHTML({ node }) {
+    const tag = node.attrs.mediaType === 'video' ? 'video' : 'audio'
+    return ['div', {
+      'data-media-block': node.attrs.mediaType,
+      'data-src': node.attrs.src,
+      'data-caption': node.attrs.caption || '',
+    }, [tag, { controls: 'true', src: node.attrs.src, class: 'article-media' }]]
+  },
+})
 
 const CtaButton = Node.create({
   name: 'ctaButton',
@@ -169,6 +213,7 @@ const editor = useEditor({
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Image.configure({ inline: false, allowBase64: false, HTMLAttributes: { class: 'rounded-xl max-w-full my-6 border border-slate-100' } }),
     Placeholder.configure({ placeholder: props.placeholder }),
+    MediaBlock,
     CtaButton,
   ],
   editorProps: {
@@ -292,6 +337,25 @@ const handleImageUpload = async (event: Event) => {
   }
 }
 
+const handleMediaUpload = async (event: Event, mediaType: 'audio' | 'video') => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  uploadingMedia.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+    const response = await upload_api.$_upload_media(formData)
+    const source = response.data?.url
+    if (source) editor.value?.chain().focus().insertContent({ type: 'mediaBlock', attrs: { src: source, mediaType } }).run()
+  } catch {
+    // Upload errors are surfaced by the global admin network handler.
+  } finally {
+    uploadingMedia.value = false
+    if (audioInput.value) audioInput.value.value = ''
+    if (videoInput.value) videoInput.value.value = ''
+  }
+}
+
 const setLink = () => {
   previousUrl.value = editor.value?.getAttributes('link').href || ''
   showLinkPrompt.value = true
@@ -362,6 +426,42 @@ const handleLinkConfirm = (url: string) => {
   color: #475569;
 }
 .editor-menu-panel button:hover { background: #f5f8fa; color: #0a202b; }
+.editor-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(2px);
+}
+@media (max-width: 639px) {
+  .editor-menu-panel {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-height: 72vh;
+    overflow-y: auto;
+    z-index: 90 !important;
+    border-radius: 18px 18px 0 0 !important;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    padding: 10px 12px 24px !important;
+    box-shadow: 0 -18px 40px rgba(10, 32, 43, 0.18) !important;
+  }
+  .editor-menu-panel::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    background: #dbe4ea;
+  }
+  .editor-menu-panel button { padding: 11px 10px; font-size: 12px; }
+}
 .ProseMirror {
   min-height: 420px;
   outline: none;
@@ -389,4 +489,6 @@ const handleLinkConfirm = (url: string) => {
 .ProseMirror .journo-cta { display: inline-flex; margin: 1.25em 0; border-radius: 6px; background: #27628C; padding: 10px 16px; color: #fff !important; font-size: 12px; font-weight: 700; text-decoration: none !important; }
 .ProseMirror img { border-radius: 0.6rem; border: 1px solid #e8eef2; margin: 1.5em 0; max-width: 100%; }
 .ProseMirror img.ProseMirror-selectednode { outline: 2px solid #27628C; outline-offset: 2px; }
+.ProseMirror [data-media-block] { margin: 1.25em 0; }
+.ProseMirror .article-media { width: 100%; border-radius: 0.65rem; border: 1px solid #e8eef2; }
 </style>

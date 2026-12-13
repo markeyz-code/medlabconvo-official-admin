@@ -111,9 +111,9 @@
 
             <div class="mt-6 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
               <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#27628C] text-[9px] font-bold text-white">
-                {{ (form.authors?.[0] || 'M').charAt(0).toUpperCase() }}
+                {{ (form.authors?.[0] || currentAuthor).charAt(0).toUpperCase() }}
               </span>
-              <span class="font-semibold text-slate-600">{{ form.authors?.join(', ') || 'MedLabConvo Editorial' }}</span>
+              <span class="font-semibold text-slate-600">{{ form.authors?.join(', ') || currentAuthor }}</span>
               <span class="text-slate-300">·</span>
               <span>{{ displayStatus }}</span>
               <span class="ml-auto inline-flex items-center gap-1"><Icon name="lucide:clock" class="h-3 w-3" />{{ computedReadTime }} min read</span>
@@ -189,8 +189,8 @@
                 <p class="text-[11px] font-semibold text-slate-800">Discussion</p>
                 <p class="mt-0.5 text-[9.5px] leading-4 text-slate-400">Let readers respond to this publication.</p>
               </div>
-              <button type="button" class="flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition" :class="form.commentsEnabled ? 'bg-[#27628C]' : 'bg-slate-200'" @click="form.commentsEnabled = !form.commentsEnabled">
-                <span class="h-3 w-3 rounded-full bg-white shadow-sm transition-transform" :class="form.commentsEnabled ? 'translate-x-3' : 'translate-x-0'" />
+              <button type="button" role="switch" :aria-checked="form.commentsEnabled" class="discussion-switch" :class="{ 'is-on': form.commentsEnabled }" @click="form.commentsEnabled = !form.commentsEnabled">
+                <span class="discussion-knob" />
               </button>
             </div>
             <div v-if="form.commentsEnabled" class="mt-3">
@@ -276,6 +276,7 @@ import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 import RichTextEditor from './RichTextEditor.vue'
 import SelectInput from '@/components/ui/SelectInput.vue'
+import { useUser } from '@/composables/modules/auth/user'
 import { convostack_api } from '@/api_factory/modules/convostack'
 
 interface Props {
@@ -286,6 +287,8 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits(['save', 'cancel', 'delete'])
 const { showToast } = useCustomToast()
+const { user } = useUser()
+const currentAuthor = computed(() => `${user.value?.firstName || ''} ${user.value?.lastName || ''}`.trim() || user.value?.email?.split('@')[0] || 'MedLabConvo Editorial')
 const { singleUploadFile } = useSingleUploadFile()
 
 const showSettings = ref(true)
@@ -364,7 +367,7 @@ watchEffect(() => {
       readTime: props.publication.readTime || 5,
       metaTitle: props.publication.metaTitle || '',
       metaDescription: props.publication.metaDescription || '',
-      authors: props.publication.authors || [],
+      authors: props.publication.authors?.length ? props.publication.authors : [currentAuthor.value],
       sendAsNewsletter: false, // Default to false even on edit
       bodyHtml: props.publication.bodyHtml || '',
       substackId: props.publication.substackId || null,
@@ -373,16 +376,16 @@ watchEffect(() => {
       commentOrder: props.publication.commentOrder || 'top',
     })
     tagsInput.value = (props.publication.tags || []).join(', ')
-    authorsInput.value = (props.publication.authors || []).join(', ')
+    authorsInput.value = (props.publication.authors?.length ? props.publication.authors : [currentAuthor.value]).join(', ')
   } else {
     Object.assign(form, {
       title: '', subtitle: '', excerpt: '', coverImage: '', contentBlocks: [], tags: [], category: '',
-      status: 'draft', readTime: 5, metaTitle: '', metaDescription: '', authors: [],
+      status: 'draft', readTime: 5, metaTitle: '', metaDescription: '', authors: [currentAuthor.value],
       sendAsNewsletter: false, bodyHtml: '', substackId: null, canonicalUrl: '',
       commentsEnabled: true, commentOrder: 'top',
     })
     tagsInput.value = ''
-    authorsInput.value = ''
+    authorsInput.value = currentAuthor.value
   }
 })
 
@@ -587,4 +590,29 @@ const handleSave = (status: 'draft' | 'published') => {
 }
 .editor-body :deep(.ProseMirror) { min-height: 420px; }
 
+.discussion-switch {
+  position: relative;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 2px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #dbe4ea !important;
+  box-shadow: none !important;
+  transition: background 0.2s ease;
+}
+.discussion-switch.is-on { background: #27628C !important; }
+.discussion-knob {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  transition: transform 0.2s ease;
+}
+.discussion-switch.is-on .discussion-knob { transform: translateX(18px); }
 </style>
