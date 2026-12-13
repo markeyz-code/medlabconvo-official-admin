@@ -19,6 +19,7 @@ export type StudioItem = {
   participants?: string[]
   tags?: string[]
   authorName?: string
+  chatPermissions?: { whoCanJoin?: string; whoCanStart?: string; whoCanReply?: string; allowMedia?: boolean }
   createdAt?: string
 }
 
@@ -28,6 +29,8 @@ export const studio_api = {
   $_create_item: (payload: StudioItem) => GATEWAY_ENDPOINT.post('/studio', payload),
   $_update_item: (id: string, payload: Partial<StudioItem>) => GATEWAY_ENDPOINT.patch(`/studio/${id}`, payload),
   $_delete_item: (id: string) => GATEWAY_ENDPOINT.delete(`/studio/${id}`),
+  $_get_messages: (id: string) => GATEWAY_ENDPOINT.get(`/studio/public/${id}/messages`),
+  $_add_message: (id: string, payload: { name: string; email?: string; body: string; title?: string; parentId?: string; mediaUrl?: string }) => GATEWAY_ENDPOINT.post(`/studio/public/${id}/messages`, payload),
   $_get_public: () => GATEWAY_ENDPOINT.get('/studio/public'),
   $_get_public_by_slug: (slug: string) => GATEWAY_ENDPOINT.get(`/studio/public/${slug}`),
 }

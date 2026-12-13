@@ -42,7 +42,7 @@ onMounted(load)
       </div>
       <div class="flex flex-wrap gap-2">
         <NuxtLink to="/dashboard/studio/create?type=note" class="btn btn-outline">New note</NuxtLink>
-        <NuxtLink to="/dashboard/studio/create?type=chat" class="btn btn-outline">New thread</NuxtLink>
+        <NuxtLink to="/dashboard/chat?create=1" class="btn btn-outline">New thread</NuxtLink>
         <NuxtLink to="/dashboard/studio/create?type=live" class="btn btn-primary">Schedule live</NuxtLink>
         <NuxtLink to="/dashboard/studio/live-studio" class="btn btn-primary">Live studio</NuxtLink>
         <NuxtLink to="/dashboard/studio/recording" class="btn btn-outline">Upload recording</NuxtLink>
