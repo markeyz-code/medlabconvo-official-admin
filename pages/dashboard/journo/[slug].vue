@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen overflow-x-hidden bg-slate-100 relative">
+  <div class="min-h-screen overflow-x-hidden bg-white relative">
     <div v-if="loading" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/60 backdrop-blur-sm">
       <div class="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-[#27628C]" />
       <p class="mt-4 text-sm font-bold text-slate-500">Loading publication…</p>
@@ -8,7 +8,7 @@
     <div v-else-if="!publication" class="flex min-h-[60vh] flex-col items-center justify-center">
       <Icon name="lucide:file-search" class="mb-4 h-20 w-20 text-slate-300" />
       <h3 class="text-xl font-bold text-slate-900">Publication not found</h3>
-      <button class="mt-6 rounded-xl bg-slate-100 px-6 py-3 font-bold text-slate-600 transition hover:bg-slate-200" @click="onCancel">Go back</button>
+      <button class="mt-6 rounded-xl bg-white px-6 py-3 font-bold text-slate-600 transition hover:bg-slate-200" @click="onCancel">Go back</button>
     </div>
 
     <ConvoStackEditor v-else :publication="publication" :saving="saving" @save="onSave" @cancel="onCancel" />
@@ -24,7 +24,8 @@ import { useUpdateConvoStack } from '@/composables/modules/convostack/useUpdateC
 definePageMeta({
   layout: 'dashboard',
   middleware: 'auth',
-  permission: 'convostack:update'
+  permission: 'convostack:update',
+  immersive: true,
 })
 
 const router = useRouter()

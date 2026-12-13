@@ -209,8 +209,8 @@
         </Transition>
       </header>
 
-      <main class="admin-content">
-        <div class="content-header">
+      <main class="admin-content" :class="{ 'admin-content--immersive': isImmersive }">
+        <div v-if="!isImmersive" class="content-header">
           <div class="content-heading">
             <p class="content-eyebrow">{{ activeSectionLabel }}</p>
             <h2 class="content-title">{{ currentPageTitle }}</h2>
@@ -534,6 +534,8 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/dashboard/access-control/permissions': 'Inspect the granular permission catalogue.',
   '/dashboard/style-guide': 'Reference the typography, colour and component system.',
 }
+
+const isImmersive = computed(() => Boolean(route.meta.immersive))
 
 const currentPageTitle = computed(() => {
   if (PAGE_TITLES[route.path]) return PAGE_TITLES[route.path]
@@ -1244,6 +1246,10 @@ onUnmounted(() => {
   padding-bottom: 48px;
 }
 
+.admin-content--immersive {
+  max-width: none;
+  padding: 0;
+}
 .content-header {
   display: flex;
   align-items: flex-end;

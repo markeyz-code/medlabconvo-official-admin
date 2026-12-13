@@ -1,36 +1,34 @@
 <template>
-  <div class="min-h-screen bg-[#f5f7f8]">
-    <!-- Writing toolbar -->
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto flex max-w-[1480px] flex-wrap items-center gap-2 px-4 py-2.5">
+  <div class="min-h-screen bg-white">
+    <header class="editor-topbar z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div class="mx-auto flex min-h-14 max-w-[1560px] flex-wrap items-center gap-2 px-4 py-2 sm:flex-nowrap sm:px-6 sm:py-0">
         <button
           type="button"
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-800"
           title="Back to Journo"
           @click="$emit('cancel')"
         >
           <Icon name="lucide:arrow-left" class="h-4 w-4" />
         </button>
 
-        <div class="min-w-0">
-          <p class="text-[8px] font-bold uppercase tracking-[0.18em] text-[#27628C]">Journo</p>
-          <div class="flex items-center gap-2">
-            <h1 class="truncate text-[13px] font-semibold text-slate-900">{{ publication ? 'Edit publication' : 'New publication' }}</h1>
-            <span :class="['rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.08em]', displayStatus === 'Published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700']">
-              {{ displayStatus }}
-            </span>
-          </div>
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="hidden text-[10px] font-bold uppercase tracking-[0.14em] text-[#27628C] sm:inline">Journo</span>
+          <span class="hidden h-4 w-px bg-slate-200 sm:block" />
+          <h1 class="truncate text-[13px] font-semibold text-slate-900">{{ publication ? 'Edit publication' : 'New publication' }}</h1>
+          <span :class="['shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.08em]', displayStatus === 'Published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700']">
+            {{ displayStatus }}
+          </span>
         </div>
 
-        <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+        <div class="ml-auto flex items-center gap-1.5">
           <button
             type="button"
-            class="btn btn-ghost"
-            :class="showSettings ? 'bg-[#27628C]/5 text-[#27628C]' : ''"
+            class="btn btn-ghost hidden sm:inline-flex"
+            :class="showSettings ? 'bg-slate-100 text-slate-800' : ''"
             :aria-expanded="showSettings"
             @click="showSettings = !showSettings"
           >
-            <Icon name="lucide:sliders-horizontal" class="h-3.5 w-3.5" />
+            <Icon name="lucide:settings-2" class="h-3.5 w-3.5" />
             Settings
           </button>
           <a
@@ -38,7 +36,7 @@
             :href="`https://www.medlabconvo.com/journo/${publication.slug}`"
             target="_blank"
             rel="noopener noreferrer"
-            class="btn btn-outline hidden sm:inline-flex"
+            class="btn btn-ghost hidden md:inline-flex"
           >
             <Icon name="lucide:eye" class="h-3.5 w-3.5" />
             Preview
@@ -50,42 +48,50 @@
             <Icon :name="saving ? 'lucide:loader-2' : 'lucide:send'" class="h-3.5 w-3.5" :class="{ 'animate-spin': saving }" />
             {{ saving ? 'Saving…' : publication?.status === 'published' ? 'Update' : 'Publish' }}
           </button>
+          <button type="button" class="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 sm:hidden" title="Settings" @click="showSettings = !showSettings">
+            <Icon name="lucide:settings-2" class="h-4 w-4" />
+          </button>
         </div>
       </div>
     </header>
 
-    <div class="mx-auto flex max-w-[1480px] flex-col gap-5 px-4 py-5 xl:flex-row">
-      <!-- Writing surface -->
+    <div class="mx-auto flex max-w-[1560px] flex-col xl:flex-row">
       <main class="min-w-0 flex-1">
-        <div class="mx-auto max-w-[760px] space-y-3">
+        <div class="mx-auto w-full max-w-[820px] px-5 pb-24 pt-7 sm:px-7 lg:px-8 lg:pt-10">
           <!-- Cover -->
-          <div v-if="form.coverImage" class="group relative h-[210px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+          <div v-if="form.coverImage" class="group relative aspect-[21/8] max-h-[300px] overflow-hidden rounded-lg bg-slate-100">
             <img :src="form.coverImage" :alt="form.title || 'Cover'" class="h-full w-full object-cover" />
-            <div class="absolute right-2 top-2 flex items-center gap-1.5">
+            <div class="absolute inset-0 bg-slate-950/0 transition group-hover:bg-slate-950/20" />
+            <div class="absolute right-2 top-2 flex items-center gap-1.5 opacity-0 transition group-hover:opacity-100">
               <button type="button" class="btn btn-outline !bg-white/95" @click="triggerCoverUpload">Change</button>
               <button type="button" class="btn btn-danger" @click="form.coverImage = ''">Remove</button>
             </div>
           </div>
 
-          <div v-else-if="uploadingCover" class="flex h-16 items-center justify-center gap-2 rounded-xl border border-[#27628C]/20 bg-white">
+          <div v-else-if="uploadingCover" class="flex aspect-[21/8] max-h-[220px] items-center justify-center gap-2 rounded-lg border border-[#27628C]/20 bg-[#f8fbfd]">
             <span class="h-4 w-4 animate-spin rounded-full border-2 border-[#27628C]/20 border-t-[#27628C]" />
             <span class="text-[11px] font-semibold text-[#27628C]">Uploading cover…</span>
           </div>
 
-          <button v-else type="button" class="group flex w-full items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-left transition hover:border-[#27628C]/40 hover:bg-[#fbfdfe]" @click="triggerCoverUpload">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50 text-slate-400 transition group-hover:bg-[#27628C]/5 group-hover:text-[#27628C]">
+          <button v-else type="button" class="group flex w-full items-center gap-3 rounded-lg border border-dashed border-slate-300 px-3.5 py-3 text-left transition hover:border-[#27628C]/50 hover:bg-[#f8fbfd]" @click="triggerCoverUpload">
+            <span class="flex h-8 w-8 items-center justify-center rounded-md bg-slate-50 text-slate-400 transition group-hover:bg-white group-hover:text-[#27628C]">
               <Icon name="lucide:image-plus" class="h-4 w-4" />
             </span>
             <span class="min-w-0">
               <span class="block text-[11px] font-semibold text-slate-700">Add a cover image</span>
-              <span class="block text-[9.5px] text-slate-400">Optional · landscape works best</span>
+              <span class="block text-[9.5px] text-slate-400">Wide landscape images work best</span>
             </span>
-            <span class="ml-auto text-[9px] font-medium text-slate-300">21:9</span>
+            <span class="ml-auto hidden text-[9px] font-medium text-slate-300 sm:block">21:9 · optional</span>
           </button>
           <input ref="coverInputRef" type="file" accept="image/*" class="hidden" @change="handleCoverUpload" />
 
-          <!-- Document -->
-          <article class="rounded-xl border border-slate-200 bg-white px-6 py-7 shadow-[0_1px_2px_rgba(16,42,58,0.03)] sm:px-12 sm:py-10">
+          <!-- Writing canvas -->
+          <div class="mt-7">
+            <div class="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-[#27628C]">
+              <span class="h-1 w-1 rounded-full bg-[#DE6129]" />
+              Journo publication
+            </div>
+
             <textarea
               ref="titleRef"
               v-model="form.title"
@@ -103,35 +109,47 @@
               aria-label="Post subtitle"
             />
 
-            <div class="my-6 flex flex-wrap items-center gap-2 border-y border-slate-100 py-3 text-[10px] text-slate-400">
+            <div class="mt-6 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
               <span class="flex h-6 w-6 items-center justify-center rounded-full bg-[#27628C] text-[9px] font-bold text-white">
                 {{ (form.authors?.[0] || 'M').charAt(0).toUpperCase() }}
               </span>
               <span class="font-semibold text-slate-600">{{ form.authors?.join(', ') || 'MedLabConvo Editorial' }}</span>
-              <span>·</span>
+              <span class="text-slate-300">·</span>
               <span>{{ displayStatus }}</span>
               <span class="ml-auto inline-flex items-center gap-1"><Icon name="lucide:clock" class="h-3 w-3" />{{ computedReadTime }} min read</span>
             </div>
 
-            <RichTextEditor v-model="form.bodyHtml" placeholder="Tell your story…" class="editor-body" />
+            <div class="mt-7">
+              <RichTextEditor v-model="form.bodyHtml" placeholder="Tell your story…" class="editor-body" />
+            </div>
 
-            <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[9.5px] text-slate-400">
+            <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3 text-[9.5px] text-slate-400">
               <span>{{ wordCount }} words</span>
               <span>{{ computedReadTime }} min read</span>
             </div>
-          </article>
+          </div>
         </div>
       </main>
 
       <!-- Settings rail -->
-      <aside v-if="showSettings" class="w-full shrink-0 space-y-3 xl:w-[300px]">
-        <div class="space-y-3 xl:sticky xl:top-[4.6rem] xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto xl:pr-1">
-          <section class="rounded-xl border border-slate-200 bg-white p-4">
+      <aside v-if="showSettings" class="w-full shrink-0 border-t border-slate-200 bg-[#fbfcfc] xl:w-[320px] xl:border-l xl:border-t-0">
+        <div class="editor-sidebar-inner">
+          <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+              <p class="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">Publication settings</p>
+              <p class="mt-0.5 text-[10px] text-slate-400">Control how this piece appears and travels.</p>
+            </div>
+            <button type="button" class="text-slate-400 hover:text-slate-700 xl:hidden" title="Close settings" @click="showSettings = false">
+              <Icon name="lucide:x" class="h-4 w-4" />
+            </button>
+          </div>
+
+          <section class="border-b border-slate-200 px-5 py-5">
             <div class="flex items-center justify-between">
               <p class="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Publishing</p>
               <span :class="['rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase', displayStatus === 'Published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700']">{{ displayStatus }}</span>
             </div>
-            <div class="mt-3 space-y-3">
+            <div class="mt-3.5 space-y-3.5">
               <div>
                 <label class="field-label">Category</label>
                 <input v-model="form.category" type="text" class="input" placeholder="e.g. Careers" />
@@ -153,7 +171,7 @@
             </div>
           </section>
 
-          <section class="rounded-xl border border-slate-200 bg-white p-4">
+          <section class="border-b border-slate-200 px-5 py-5">
             <button type="button" class="flex w-full items-start justify-between gap-3 text-left" @click="form.sendAsNewsletter = !form.sendAsNewsletter">
               <span>
                 <span class="block text-[11px] font-semibold text-slate-800">Email subscribers</span>
@@ -165,9 +183,9 @@
             </button>
           </section>
 
-          <section class="rounded-xl border border-slate-200 bg-white p-4">
+          <section class="border-b border-slate-200 px-5 py-5">
             <p class="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">People &amp; topics</p>
-            <div class="mt-3 space-y-3">
+            <div class="mt-3.5 space-y-3.5">
               <div>
                 <label class="field-label">Authors</label>
                 <input v-model="authorsInput" type="text" class="input" placeholder="Comma-separated names" />
@@ -182,7 +200,7 @@
                 <label class="field-label">Tags</label>
                 <input v-model="tagsInput" type="text" class="input" placeholder="Comma-separated tags" />
                 <div v-if="form.tags.length" class="mt-2 flex flex-wrap gap-1">
-                  <span v-for="(tag, i) in form.tags" :key="tag" class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
+                  <span v-for="(tag, i) in form.tags" :key="tag" class="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">
                     {{ tag }}
                     <button type="button" class="text-slate-400 hover:text-rose-500" @click="form.tags.splice(i, 1); tagsInput = form.tags.join(', ')"><Icon name="lucide:x" class="h-2.5 w-2.5" /></button>
                   </span>
@@ -191,12 +209,12 @@
             </div>
           </section>
 
-          <details class="group rounded-xl border border-slate-200 bg-white">
-            <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+          <details class="group border-b border-slate-200">
+            <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-4 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
               SEO &amp; metadata
               <Icon name="lucide:chevron-down" class="h-3 w-3 transition group-open:rotate-180" />
             </summary>
-            <div class="space-y-3 border-t border-slate-100 px-4 py-3">
+            <div class="space-y-3 px-5 pb-5">
               <div>
                 <label class="field-label">SEO title</label>
                 <input v-model="form.metaTitle" type="text" class="input" placeholder="Optional override" />
@@ -212,7 +230,7 @@
             </div>
           </details>
 
-          <p class="px-1 text-[9px] leading-4 text-slate-400">Changes are saved when you choose Save draft or Publish.</p>
+          <p class="px-5 py-4 text-[9px] leading-4 text-slate-400">Changes are saved when you choose Save draft or Publish.</p>
         </div>
       </aside>
     </div>
@@ -437,62 +455,68 @@ const handleSave = (status: 'draft' | 'published') => {
   height: auto;
   overflow: hidden;
   resize: none;
+  margin-top: 14px;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   font-family: var(--mc-font-heading, inherit);
-  font-size: clamp(1.85rem, 3.4vw, 2.6rem) !important;
+  font-size: clamp(2.15rem, 3.8vw, 3rem) !important;
   font-weight: 700 !important;
-  line-height: 1.14 !important;
-  letter-spacing: -0.045em !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.05em !important;
   color: #0a202b !important;
 }
-.editor-title::placeholder {
-  color: #c3ced5 !important;
-  font-weight: 700 !important;
-}
+.editor-title::placeholder { color: #c3ced5 !important; font-weight: 700 !important; }
 .editor-subtitle {
   display: block;
   width: 100%;
   min-height: 0 !important;
-  margin-top: 10px;
+  margin-top: 12px;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  font-size: 1.05rem !important;
+  font-size: 1.1rem !important;
   font-weight: 500 !important;
-  line-height: 1.5 !important;
+  line-height: 1.55 !important;
   color: #5f7482 !important;
 }
-.editor-subtitle::placeholder {
-  color: #aab9c2 !important;
-}
+.editor-subtitle::placeholder { color: #aab9c2 !important; }
 .editor-body :deep(.rich-text-editor) {
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  overflow: visible !important;
 }
 .editor-body :deep(.rich-text-editor > div:first-child) {
-  margin: 0 -30px 14px;
-  border: 1px solid #eef2f5;
-  border-radius: 8px;
-  background: #fbfcfc !important;
+  position: sticky;
+  top: var(--mc-header-height, 64px);
+  z-index: 20;
+  margin: 0 0 22px;
+  border: 1px solid #e8eef2;
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(8px);
+  padding: 6px 0;
+}
+.editor-body :deep(.editor-content) {
+  padding: 0 !important;
+  min-height: 420px;
 }
 .editor-body :deep(.prose) {
-  min-height: 320px;
-  padding: 4px 0 !important;
-  font-size: 1rem;
-  line-height: 1.8;
+  min-height: 420px;
+  padding: 0 !important;
+  max-width: none;
+  font-size: 1.02rem;
+  line-height: 1.85;
   color: #283f4d;
 }
-@media (max-width: 639px) {
-  .editor-body :deep(.rich-text-editor > div:first-child) {
-    margin: 0 0 14px;
-  }
-}
+.editor-body :deep(.ProseMirror) { min-height: 420px; }
+
 </style>

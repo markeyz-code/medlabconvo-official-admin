@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen overflow-x-hidden bg-slate-100">
+  <div class="min-h-screen overflow-x-hidden bg-white">
     <ConvoStackEditor :publication="null" :saving="saving" @save="onSave" @cancel="onCancel" />
   </div>
 </template>
@@ -12,7 +12,8 @@ import { useCreateConvoStack } from '@/composables/modules/convostack/useCreateC
 definePageMeta({
   layout: 'dashboard',
   middleware: 'auth',
-  permission: 'convostack:create'
+  permission: 'convostack:create',
+  immersive: true,
 })
 
 const router = useRouter()
