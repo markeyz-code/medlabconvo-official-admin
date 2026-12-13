@@ -1149,3 +1149,8 @@ img.mc-img-fallback {
   background-color: var(--mc-brand) !important;
   color: #fff !important;
 }
+
+/* Full-screen overlays must cover the viewport, not inherit card spacing. */
+.fixed.inset-0 {
+  margin: 0 !important;
+}
