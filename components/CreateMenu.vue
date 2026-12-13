@@ -13,7 +13,7 @@ const items = [
   { label: 'Note', description: 'Short thought or update', icon: 'lucide:sticky-note', to: '/dashboard/studio/create?type=note', permission: 'studio:create' },
   { label: 'Chat thread', description: 'Start a conversation', icon: 'lucide:messages-square', to: '/dashboard/studio/create?type=chat', permission: 'studio:create' },
   { label: 'Live video', description: 'Schedule or go live', icon: 'lucide:radio', to: '/dashboard/studio/create?type=live', permission: 'studio:create' },
-  { label: 'Recording studio', description: 'Record audio or video', icon: 'lucide:circle-dot', to: '/dashboard/studio/recording', permission: 'studio:create' },
+  { label: 'Recording studio', description: 'Go live and record with guests', icon: 'lucide:circle-dot', to: '/dashboard/studio/live-studio', permission: 'studio:create' },
 ]
 
 const allowed = computed(() => items.filter(item => hasPermission(item.permission)))

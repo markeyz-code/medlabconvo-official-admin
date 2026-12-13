@@ -531,6 +531,7 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   '/dashboard/studio': 'Write notes, start conversations, schedule live sessions and publish recordings.',
   '/dashboard/studio/create': 'Create a note, conversation or live session for MedLabConvo Studio.',
   '/dashboard/studio/recording': 'Record audio or video in the browser and publish it to Studio.',
+  '/dashboard/studio/live-studio': 'Host a multi-guest live studio and record the conversation.',
   '/dashboard/blogs': 'Draft, review and publish editorial blog posts.',
   '/dashboard/short-reads': 'Manage short-form story carousels and cover images.',
   '/dashboard/programs': 'Run programmes, registration windows and applications.',
