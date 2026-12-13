@@ -5,11 +5,13 @@ import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 import { liveStudio_api } from '@/api_factory/modules/liveStudio'
 import { studio_api } from '@/api_factory/modules/studio'
+import { useUser } from '@/composables/modules/auth/user'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth', permission: 'studio:create' })
 const { showToast } = useCustomToast()
 const { singleUploadFile, loading: uploading } = useSingleUploadFile()
 const apiBase = (import.meta.env.VITE_BASE_URL as string) || ''
+const { user } = useUser()
 const router = useRouter()
 const publicBase = 'https://www.medlabconvo.com'
 
@@ -108,8 +110,7 @@ const switchMic = async () => {
 
 onMounted(() => {
   preparePreview()
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
-  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim()
+  const name = `${user.value?.firstName || ''} ${user.value?.lastName || ''}`.trim()
   if (name) { hostName.value = name; title.value = `Live with ${name}` }
 })
 
