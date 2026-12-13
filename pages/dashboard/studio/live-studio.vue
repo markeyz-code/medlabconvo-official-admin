@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { io, type Socket } from 'socket.io-client'
+import { Room, RoomEvent, Track } from 'livekit-client'
 import { useCustomToast } from '@/composables/core/useCustomToast'
 import { useSingleUploadFile } from '@/composables/core/useSingleUpload'
 import { liveStudio_api } from '@/api_factory/modules/liveStudio'
@@ -9,20 +9,16 @@ import DarkSelect from '@/components/ui/DarkSelect.vue'
 import { useUser } from '@/composables/modules/auth/user'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth', permission: 'studio:create' })
+const router = useRouter()
+const { user } = useUser()
 const { showToast } = useCustomToast()
 const { singleUploadFile, loading: uploading } = useSingleUploadFile()
-const apiBase = (import.meta.env.VITE_BASE_URL as string) || ''
-const { user } = useUser()
-const router = useRouter()
-const publicBase = 'https://www.medlabconvo.com'
 
 const title = ref('Live with MedLabConvo')
 const hostName = ref('MedLabConvo')
 const setupVideo = ref<HTMLVideoElement | null>(null)
+const localVideo = ref<HTMLVideoElement | null>(null)
 const devices = ref<MediaDeviceInfo[]>([])
-const cameraOptions = computed(() => [{ label: 'Default camera', value: '' }, ...devices.value.filter(d => d.kind === 'videoinput').map(d => ({ label: d.label || 'Camera', value: d.deviceId }))])
-const microphoneOptions = computed(() => [{ label: 'Default microphone', value: '' }, ...devices.value.filter(d => d.kind === 'audioinput').map(d => ({ label: d.label || 'Microphone', value: d.deviceId }))])
-const audienceOptions = [{ label: 'Everyone', value: 'everyone' }, { label: 'Subscribers only (coming soon)', value: 'subscribers', disabled: true }]
 const camId = ref('')
 const micId = ref('')
 const audience = ref('everyone')
@@ -30,13 +26,12 @@ const sendEmailWhenLive = ref(false)
 const scheduleLater = ref(false)
 const scheduledAt = ref('')
 const preparing = ref(false)
+const settingsError = ref('')
 const room = ref<any>(null)
-const socket = ref<Socket | null>(null)
-const localStream = ref<MediaStream | null>(null)
-const localVideo = ref<HTMLVideoElement | null>(null)
-const peers = ref<any[]>([])
 const joined = ref(false)
 const connecting = ref(false)
+const localStream = ref<MediaStream | null>(null)
+const peers = ref<any[]>([])
 const audioOn = ref(true)
 const videoOn = ref(true)
 const screenOn = ref(false)
@@ -45,25 +40,23 @@ const recordSeconds = ref(0)
 const publishing = ref(false)
 const inviteCopied = ref(false)
 const activePanel = ref<'people' | 'settings'>('people')
-const settingsError = ref('')
 
-let pcs = new Map<string, RTCPeerConnection>()
+let lkRoom: Room | null = null
 let recorder: MediaRecorder | null = null
 let recordChunks: BlobPart[] = []
 let recordTimer: ReturnType<typeof setInterval> | null = null
 let recordCanvas: HTMLCanvasElement | null = null
 let animationFrame = 0
 let audioContext: AudioContext | null = null
-let displayStream: MediaStream | null = null
 
-const inviteUrl = computed(() => room.value ? `${publicBase}/studio/live/${room.value.roomId}` : '')
+const inviteUrl = computed(() => room.value ? `https://www.medlabconvo.com/studio/live/${room.value.roomId}` : '')
 const participantCount = computed(() => peers.value.length + 1)
-
-const attachLocal = () => nextTick(() => {
-  if (localVideo.value && localStream.value) localVideo.value.srcObject = localStream.value
-})
+const cameraOptions = computed(() => [{ label: 'Default camera', value: '' }, ...devices.value.filter(d => d.kind === 'videoinput').map(d => ({ label: d.label || 'Camera', value: d.deviceId }))])
+const microphoneOptions = computed(() => [{ label: 'Default microphone', value: '' }, ...devices.value.filter(d => d.kind === 'audioinput').map(d => ({ label: d.label || 'Microphone', value: d.deviceId }))])
+const audienceOptions = [{ label: 'Everyone', value: 'everyone' }, { label: 'Subscribers only (coming soon)', value: 'subscribers', disabled: true }]
 
 const attachSetup = () => nextTick(() => { if (setupVideo.value && localStream.value) setupVideo.value.srcObject = localStream.value })
+const attachLocal = () => nextTick(() => { if (localVideo.value && localStream.value) localVideo.value.srcObject = localStream.value })
 
 const preparePreview = async () => {
   preparing.value = true
@@ -74,7 +67,7 @@ const preparePreview = async () => {
     camId.value = localStream.value.getVideoTracks()[0]?.getSettings().deviceId || ''
     micId.value = localStream.value.getAudioTracks()[0]?.getSettings().deviceId || ''
   } catch {
-    settingsError.value = 'Camera or microphone access was not granted. You can still enter with your current permission settings.'
+    settingsError.value = 'Camera or microphone access was not granted. You can still continue and grant access when prompted.'
   } finally { preparing.value = false }
 }
 
@@ -86,13 +79,9 @@ const switchCamera = async () => {
     const old = localStream.value.getVideoTracks()[0]
     if (old) { localStream.value.removeTrack(old); old.stop() }
     localStream.value.addTrack(track)
-    attachSetup(); attachLocal()
+    attachSetup()
+    if (lkRoom) await lkRoom.localParticipant.switchActiveDevice('videoinput', camId.value).catch(() => {})
   } catch { showToast({ title: 'Camera unavailable', message: 'That camera could not be started.', toastType: 'error' }) }
-  pcs.forEach(pc => {
-    const sender = pc.getSenders().find(s => s.track?.kind === 'video')
-    sender?.replaceTrack(track)
-  })
-  attachSetup(); attachLocal()
 }
 
 const switchMic = async () => {
@@ -104,12 +93,8 @@ const switchMic = async () => {
     if (old) { localStream.value.removeTrack(old); old.stop() }
     localStream.value.addTrack(track)
     attachSetup()
+    if (lkRoom) await lkRoom.localParticipant.switchActiveDevice('audioinput', micId.value).catch(() => {})
   } catch { showToast({ title: 'Microphone unavailable', message: 'That microphone could not be started.', toastType: 'error' }) }
-  pcs.forEach(pc => {
-    const sender = pc.getSenders().find(s => s.track?.kind === 'audio')
-    sender?.replaceTrack(track)
-  })
-  attachSetup()
 }
 
 onMounted(() => {
@@ -118,16 +103,66 @@ onMounted(() => {
   if (name) { hostName.value = name; title.value = `Live with ${name}` }
 })
 
-const getMedia = async () => {
-  localStream.value = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+const updateLocalStream = () => {
+  if (!lkRoom) return
+  const tracks: MediaStreamTrack[] = []
+  const cam = lkRoom.localParticipant.getTrackPublication(Track.Source.Camera)?.track
+  const mic = lkRoom.localParticipant.getTrackPublication(Track.Source.Microphone)?.track
+  if (cam) tracks.push(cam.mediaStreamTrack)
+  if (mic) tracks.push(mic.mediaStreamTrack)
+  localStream.value = tracks.length ? new MediaStream(tracks) : null
   attachLocal()
+}
+
+const updatePeers = () => {
+  if (!lkRoom) return
+  peers.value = [...lkRoom.remoteParticipants.values()].map(participant => {
+    const screen = participant.getTrackPublication(Track.Source.ScreenShare)?.track
+    const camera = participant.getTrackPublication(Track.Source.Camera)?.track
+    const mic = participant.getTrackPublication(Track.Source.Microphone)?.track
+    const tracks: MediaStreamTrack[] = []
+    if (screen) tracks.push(screen.mediaStreamTrack)
+    else if (camera) tracks.push(camera.mediaStreamTrack)
+    if (mic) tracks.push(mic.mediaStreamTrack)
+    return {
+      socketId: participant.identity,
+      name: participant.name || 'Guest',
+      stream: tracks.length ? new MediaStream(tracks) : null,
+      audio: participant.isMicrophoneEnabled,
+      video: participant.isCameraEnabled,
+      screen: participant.isScreenShareEnabled,
+    }
+  })
+}
+
+const syncRoom = () => { updateLocalStream(); updatePeers() }
+
+const connectLiveKit = async (token: string, url: string) => {
+  lkRoom = new Room({ adaptiveStream: true, dynacast: true })
+  lkRoom.on(RoomEvent.ParticipantConnected, syncRoom)
+  lkRoom.on(RoomEvent.ParticipantDisconnected, syncRoom)
+  lkRoom.on(RoomEvent.TrackSubscribed, syncRoom)
+  lkRoom.on(RoomEvent.TrackUnsubscribed, syncRoom)
+  lkRoom.on(RoomEvent.TrackMuted, syncRoom)
+  lkRoom.on(RoomEvent.TrackUnmuted, syncRoom)
+  lkRoom.on(RoomEvent.LocalTrackPublished, syncRoom)
+  lkRoom.on(RoomEvent.LocalTrackUnpublished, syncRoom)
+  lkRoom.on(RoomEvent.ActiveSpeakersChanged, syncRoom)
+  await lkRoom.connect(url, token)
+  try {
+    await lkRoom.localParticipant.setCameraEnabled(true)
+    await lkRoom.localParticipant.setMicrophoneEnabled(true)
+    if (camId.value) await lkRoom.localParticipant.switchActiveDevice('videoinput', camId.value).catch(() => {})
+    if (micId.value) await lkRoom.localParticipant.switchActiveDevice('audioinput', micId.value).catch(() => {})
+  } catch {}
+  joined.value = true
+  syncRoom()
 }
 
 const createRoom = async () => {
   if (!title.value.trim()) return
   connecting.value = true
   try {
-    if (!localStream.value) await getMedia()
     if (scheduleLater.value) {
       if (!scheduledAt.value) throw new Error('Choose a date and time to schedule this session.')
       await studio_api.$_create_item({ type: 'live', title: title.value.trim(), body: 'A scheduled MedLabConvo live session.', status: 'scheduled', scheduledAt: scheduledAt.value, participants: [hostName.value] })
@@ -135,148 +170,48 @@ const createRoom = async () => {
       router.push('/dashboard/studio')
       return
     }
-    const res = await liveStudio_api.$_create_room({ title: title.value.trim(), hostName: hostName.value.trim() || 'Host' })
-    room.value = res.data
+    const meta = await liveStudio_api.$_create_room({ title: title.value.trim(), hostName: hostName.value.trim() || 'Host' })
+    room.value = meta.data
+    if (localStream.value) localStream.value.getTracks().forEach(t => t.stop())
+    localStream.value = null
+    const auth = await liveStudio_api.$_get_host_token({ name: hostName.value.trim() || 'Host', roomName: room.value.roomId })
+    await connectLiveKit(auth.data.token, auth.data.url)
     attachLocal()
-    connectSocket()
     if (sendEmailWhenLive.value) {
-      liveStudio_api.$_notify_subscribers(res.data.roomId).then(() => {
-        showToast({ title: 'Subscribers notified', message: 'The live link is being emailed to active subscribers.', toastType: 'success' })
-      }).catch(() => {})
+      liveStudio_api.$_notify_subscribers(room.value.roomId).then(() => showToast({ title: 'Subscribers notified', message: 'The live link is being emailed to active subscribers.', toastType: 'success' })).catch(() => {})
     }
   } catch (error: any) {
-    showToast({ title: 'Could not open studio', message: error?.response?.data?.message || 'Check camera and microphone access.', toastType: 'error' })
+    showToast({ title: 'Could not open studio', message: error?.response?.data?.message || error?.message || 'Check camera and microphone access.', toastType: 'error' })
+    room.value = null
   } finally { connecting.value = false }
 }
 
-const connectSocket = () => {
-  socket.value = io(apiBase, { transports: ['websocket'], reconnection: true })
-  socket.value.on('connect', () => {
-    socket.value?.emit('live:join', { roomId: room.value.roomId, name: hostName.value || 'Host', role: 'host' })
-  })
-  socket.value.on('live:joined', (payload: any) => {
-    joined.value = true
-    peers.value = (payload.peers || []).map((p: any) => ({ ...p, stream: null }))
-    for (const peer of payload.peers || []) makePeer(peer.socketId, true)
-  })
-  socket.value.on('live:peer-joined', (peer: any) => {
-    if (!peers.value.find(p => p.socketId === peer.socketId)) peers.value.push({ ...peer, stream: null })
-  })
-  socket.value.on('live:peer-left', ({ socketId }: any) => {
-    peers.value = peers.value.filter(p => p.socketId !== socketId)
-    pcs.get(socketId)?.close()
-    pcs.delete(socketId)
-  })
-  socket.value.on('live:peer-state', (peer: any) => {
-    const found = peers.value.find(p => p.socketId === peer.socketId)
-    if (found) Object.assign(found, peer)
-  })
-  socket.value.on('live:signal', async ({ from, signal }: any) => {
-    let pc = pcs.get(from)
-    if (!pc) pc = makePeer(from, false) as RTCPeerConnection
-    if (!pc) return
-    if (signal.sdp) {
-      await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp))
-      if (signal.sdp.type === 'offer') {
-        const answer = await pc.createAnswer()
-        await pc.setLocalDescription(answer)
-        socket.value?.emit('live:signal', { to: from, signal: { sdp: pc.localDescription } })
-      }
-    } else if (signal.candidate) {
-      await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {})
-    }
-  })
-  socket.value.on('live:error', ({ message }: any) => {
-    showToast({ title: 'Studio error', message, toastType: 'error' })
-  })
-}
-
-const makePeer = (socketId: string, initiator: boolean) => {
-  if (!localStream.value) return null
-  const existing = pcs.get(socketId)
-  if (existing) return existing
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })
-  pcs.set(socketId, pc)
-  localStream.value.getTracks().forEach(track => pc.addTrack(track, localStream.value!))
-  pc.onicecandidate = (event) => {
-    if (event.candidate) socket.value?.emit('live:signal', { to: socketId, signal: { candidate: event.candidate } })
-  }
-  pc.ontrack = (event) => {
-    const peer = peers.value.find(p => p.socketId === socketId)
-    if (peer) peer.stream = event.streams[0]
-  }
-  pc.onconnectionstatechange = () => {
-    if (['failed', 'closed'].includes(pc.connectionState)) {
-      peers.value = peers.value.filter(p => p.socketId !== socketId)
-      pcs.delete(socketId)
-    }
-  }
-  if (initiator) {
-    pc.createOffer().then(async (offer) => {
-      await pc.setLocalDescription(offer)
-      socket.value?.emit('live:signal', { to: socketId, signal: { sdp: pc.localDescription } })
-    })
-  }
-  return pc
-}
-
-const toggleAudio = () => {
-  if (!localStream.value) return
+const toggleAudio = async () => {
+  if (!lkRoom) return
   audioOn.value = !audioOn.value
-  localStream.value.getAudioTracks().forEach(track => track.enabled = audioOn.value)
-  socket.value?.emit('live:media-state', { audio: audioOn.value })
+  await lkRoom.localParticipant.setMicrophoneEnabled(audioOn.value)
 }
-const toggleVideo = () => {
-  if (!localStream.value) return
+const toggleVideo = async () => {
+  if (!lkRoom) return
   videoOn.value = !videoOn.value
-  localStream.value.getVideoTracks().forEach(track => track.enabled = videoOn.value)
-  socket.value?.emit('live:media-state', { video: videoOn.value })
+  await lkRoom.localParticipant.setCameraEnabled(videoOn.value)
 }
-
 const shareScreen = async () => {
-  if (!localStream.value) return
-  if (screenOn.value) return stopScreen()
+  if (!lkRoom) return
   try {
-    const screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
-    displayStream = screen
-    const screenTrack = screen.getVideoTracks()[0]
-    for (const pc of pcs.values()) {
-      const sender = pc.getSenders().find(s => s.track?.kind === 'video')
-      await sender?.replaceTrack(screenTrack)
-    }
-    screenTrack.onended = stopScreen
-    screenOn.value = true
-    socket.value?.emit('live:media-state', { screen: true })
+    await lkRoom.localParticipant.setScreenShareEnabled(!screenOn.value)
+    screenOn.value = !screenOn.value
   } catch {}
 }
-const stopScreen = async () => {
-  displayStream?.getTracks().forEach(t => t.stop())
-  displayStream = null
-  screenOn.value = false
-  const cameraTrack = localStream.value?.getVideoTracks()[0]
-  if (cameraTrack) {
-    for (const pc of pcs.values()) {
-      const sender = pc.getSenders().find(s => s.track?.kind === 'video')
-      await sender?.replaceTrack(cameraTrack)
-    }
-  }
-  socket.value?.emit('live:media-state', { screen: false })
-}
-
 const copyInvite = async () => {
-  try {
-    await navigator.clipboard.writeText(inviteUrl.value)
-    inviteCopied.value = true
-    setTimeout(() => { inviteCopied.value = false }, 2000)
-  } catch {}
+  try { await navigator.clipboard.writeText(inviteUrl.value); inviteCopied.value = true; setTimeout(() => { inviteCopied.value = false }, 2000) } catch {}
 }
 
 const drawFrame = () => {
   if (!recordCanvas) return
   const ctx = recordCanvas.getContext('2d')
   if (!ctx) return
-  ctx.fillStyle = '#0b1720'
-  ctx.fillRect(0, 0, recordCanvas.width, recordCanvas.height)
+  ctx.fillStyle = '#0b1720'; ctx.fillRect(0, 0, recordCanvas.width, recordCanvas.height)
   const videos = [...document.querySelectorAll<HTMLVideoElement>('video[data-live]')]
   const cols = videos.length > 1 ? 2 : 1
   const rows = Math.ceil(videos.length / cols)
@@ -284,95 +219,55 @@ const drawFrame = () => {
   const cellW = (recordCanvas.width - gap * (cols + 1)) / cols
   const cellH = (recordCanvas.height - gap * (rows + 1)) / rows
   videos.forEach((video, index) => {
-    const col = index % cols
-    const row = Math.floor(index / cols)
-    const x = gap + col * (cellW + gap)
-    const y = gap + row * (cellH + gap)
+    const col = index % cols; const row = Math.floor(index / cols)
+    const x = gap + col * (cellW + gap); const y = gap + row * (cellH + gap)
     if (video.videoWidth && video.videoHeight) {
       const scale = Math.min(cellW / video.videoWidth, cellH / video.videoHeight)
-      const w = video.videoWidth * scale
-      const h = video.videoHeight * scale
+      const w = video.videoWidth * scale; const h = video.videoHeight * scale
       ctx.drawImage(video, x + (cellW - w) / 2, y + (cellH - h) / 2, w, h)
     }
   })
   if (recording.value) animationFrame = requestAnimationFrame(drawFrame)
 }
-
 const startRecording = async () => {
   if (!localStream.value || recording.value) return
   try {
-    recordCanvas = document.createElement('canvas')
-    recordCanvas.width = 1280
-    recordCanvas.height = 720
+    recordCanvas = document.createElement('canvas'); recordCanvas.width = 1280; recordCanvas.height = 720
     const canvasStream = recordCanvas.captureStream(30)
-    audioContext = new AudioContext()
-    const destination = audioContext.createMediaStreamDestination()
-    const connectAudio = (stream: MediaStream) => {
-      if (!stream.getAudioTracks().length) return
-      const source = audioContext!.createMediaStreamSource(stream)
-      source.connect(destination)
-    }
-    connectAudio(localStream.value)
-    peers.value.forEach(peer => { if (peer.stream) connectAudio(peer.stream) })
+    audioContext = new AudioContext(); const destination = audioContext.createMediaStreamDestination()
+    const connectAudio = (stream: MediaStream) => { if (!stream.getAudioTracks().length) return; audioContext!.createMediaStreamSource(stream).connect(destination) }
+    connectAudio(localStream.value); peers.value.forEach(peer => { if (peer.stream) connectAudio(peer.stream) })
     const output = new MediaStream([...canvasStream.getVideoTracks(), ...destination.stream.getAudioTracks()])
     recordChunks = []
     recorder = new MediaRecorder(output, { mimeType: 'video/webm' })
-    recorder.ondataavailable = (event) => { if (event.data.size) recordChunks.push(event.data) }
-    recorder.onstop = async () => {
-      const blob = new Blob(recordChunks, { type: 'video/webm' })
-      await publishRecording(blob)
-    }
-    recorder.start(1000)
-    recording.value = true
-    recordSeconds.value = 0
+    recorder.ondataavailable = e => { if (e.data.size) recordChunks.push(e.data) }
+    recorder.onstop = async () => { const blob = new Blob(recordChunks, { type: 'video/webm' }); await publishRecording(blob) }
+    recorder.start(1000); recording.value = true; recordSeconds.value = 0
     recordTimer = setInterval(() => { recordSeconds.value += 1 }, 1000)
     drawFrame()
-  } catch (error: any) {
-    showToast({ title: 'Recording failed', message: 'This browser could not start the recording.', toastType: 'error' })
-  }
+  } catch { showToast({ title: 'Recording failed', message: 'This browser could not start the recording.', toastType: 'error' }) }
 }
-
 const stopRecording = () => {
-  recorder?.stop()
-  recording.value = false
-  if (recordTimer) clearInterval(recordTimer)
-  recordTimer = null
-  cancelAnimationFrame(animationFrame)
-  audioContext?.close()
-  audioContext = null
+  recorder?.stop(); recording.value = false
+  if (recordTimer) clearInterval(recordTimer); recordTimer = null
+  cancelAnimationFrame(animationFrame); audioContext?.close(); audioContext = null
 }
-
 const publishRecording = async (blob: Blob) => {
-  if (blob.size > 10 * 1024 * 1024) {
-    showToast({ title: 'Recording too large', message: 'The recording is over 10MB. Keep studio recordings shorter or download the file.', toastType: 'error' })
-    return
-  }
+  if (blob.size > 10 * 1024 * 1024) { showToast({ title: 'Recording too large', message: 'Keep studio recordings shorter or download the file.', toastType: 'error' }); return }
   publishing.value = true
   try {
     const file = new File([blob], `studio-${Date.now()}.webm`, { type: 'video/webm' })
     const uploaded = await singleUploadFile(file)
     if (!uploaded?.url) throw new Error('Upload failed')
-    await studio_api.$_create_item({
-      type: 'recording', title: `${title.value} — live recording`, body: 'Recorded in the MedLabConvo live studio.', mediaUrl: uploaded.url, status: 'published', duration: Math.max(1, Math.ceil(recordSeconds.value / 60)),
-    })
+    await studio_api.$_create_item({ type: 'recording', title: `${title.value} — live recording`, body: 'Recorded in the MedLabConvo live studio.', mediaUrl: uploaded.url, status: 'published', duration: Math.max(1, Math.ceil(recordSeconds.value / 60)) })
     showToast({ title: 'Recording published', message: 'The studio recording is now in Studio.', toastType: 'success' })
-  } catch (error: any) {
-    showToast({ title: 'Could not publish', message: error?.message || 'Upload failed.', toastType: 'error' })
-  } finally { publishing.value = false }
+  } catch (error: any) { showToast({ title: 'Could not publish', message: error?.message || 'Upload failed.', toastType: 'error' }) } finally { publishing.value = false }
 }
-
 const leaveStudio = () => {
-  socket.value?.emit('live:leave')
-  socket.value?.disconnect()
-  localStream.value?.getTracks().forEach(t => t.stop())
-  displayStream?.getTracks().forEach(t => t.stop())
-  pcs.forEach(pc => pc.close())
-  pcs.clear()
-  peers.value = []
-  room.value = null
-  joined.value = false
+  lkRoom?.disconnect(); lkRoom = null
+  localStream.value?.getTracks().forEach(t => t.stop()); localStream.value = null
+  peers.value = []; room.value = null; joined.value = false
 }
-
 onBeforeUnmount(() => leaveStudio())
 </script>
 
