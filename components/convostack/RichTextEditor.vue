@@ -194,13 +194,17 @@ const CtaButton = Node.create({
     return [{ tag: 'a[data-cta]' }]
   },
   renderHTML({ node }) {
-    return ['a', {
+    const href = String(node.attrs.href || '')
+    const attrs: Record<string, string> = {
       class: 'journo-cta',
-      href: node.attrs.href,
-      target: '_blank',
-      rel: 'noopener noreferrer',
+      href,
       'data-cta': 'true',
-    }, node.attrs.label]
+    }
+    if (!href.startsWith('#')) {
+      attrs.target = '_blank'
+      attrs.rel = 'noopener noreferrer'
+    }
+    return ['a', attrs, node.attrs.label]
   },
 })
 
