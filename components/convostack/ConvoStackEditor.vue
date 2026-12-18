@@ -313,7 +313,7 @@ const form = reactive({
   metaTitle: '',
   metaDescription: '',
   authors: [] as string[],
-  sendAsNewsletter: false,
+  sendAsNewsletter: true,
   bodyHtml: '',
   substackId: null as number | null,
   canonicalUrl: '',
@@ -368,7 +368,7 @@ watchEffect(() => {
       metaTitle: props.publication.metaTitle || '',
       metaDescription: props.publication.metaDescription || '',
       authors: props.publication.authors?.length ? props.publication.authors : [currentAuthor.value],
-      sendAsNewsletter: false, // Default to false even on edit
+      sendAsNewsletter: props.publication.status !== 'published',
       bodyHtml: props.publication.bodyHtml || '',
       substackId: props.publication.substackId || null,
       canonicalUrl: props.publication.canonicalUrl || '',
@@ -381,7 +381,7 @@ watchEffect(() => {
     Object.assign(form, {
       title: '', subtitle: '', excerpt: '', coverImage: '', contentBlocks: [], tags: [], category: '',
       status: 'draft', readTime: 5, metaTitle: '', metaDescription: '', authors: [currentAuthor.value],
-      sendAsNewsletter: false, bodyHtml: '', substackId: null, canonicalUrl: '',
+      sendAsNewsletter: true, bodyHtml: '', substackId: null, canonicalUrl: '',
       commentsEnabled: true, commentOrder: 'top',
     })
     tagsInput.value = ''
