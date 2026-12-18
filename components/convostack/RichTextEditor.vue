@@ -298,7 +298,7 @@ const insertCta = (kind: 'subscribe' | 'share' | 'comment' | 'custom') => {
   let href = 'https://www.medlabconvo.com/subscribe'
   if (kind === 'share') {
     label = 'Share this piece'
-    href = typeof window !== 'undefined' ? window.location.href : 'https://www.medlabconvo.com/journo'
+    href = '#share'
   } else if (kind === 'comment') {
     label = 'Join the conversation'
     href = '#comments'
